@@ -14,7 +14,7 @@
   var FB = window.WHFB;
   var UI = window.WHUI;
   var LETTERS = CORE.SEAT_LETTERS;
-  var MAX_PLAYERS = 6;
+  var MAX_PLAYERS = CORE.MAX_PLAYERS;
 
   var net = {
     active: false,
@@ -89,7 +89,7 @@
       <div class="panel">
         <div class="panel-head">
           <h2>🌐 온라인 친구 방</h2>
-          <p>6자리 방 코드나 초대 링크로 친구를 부르고, 최대 6명이 함께 즐겨요. 방장이 판정과 진행을 맡고, 모두의 비밀 단어는 안전하게 가려집니다.</p>
+          <p>6자리 방 코드나 초대 링크로 친구를 부르고, 최대 8명이 함께 즐겨요. 방장이 판정과 진행을 맡고, 모두의 비밀 단어는 안전하게 가려집니다.</p>
         </div>
         ${net.invitedCode ? `<div class="note-box" style="margin-bottom:14px">🔗 초대 코드 <b style="letter-spacing:.1em">${esc(net.invitedCode)}</b>가 입력됐어요! 닉네임을 정하고 <b>코드로 입장</b>을 눌러 주세요.</div>` : ''}
         <div class="form-block">
@@ -373,7 +373,7 @@
       pushHostState(); hostMetaPatch();
       return;
     }
-    if (h.players.length >= MAX_PLAYERS) { sendOut(pid, { t: 'kick', msg: '방이 가득 찼어요 (최대 6명).' }); return; }
+    if (h.players.length >= MAX_PLAYERS) { sendOut(pid, { t: 'kick', msg: '방이 가득 찼어요 (최대 ' + MAX_PLAYERS + '명).' }); return; }
     var seat = h.players.length;
     var np = { id: pid, name: name, seat: seat, seatLetter: LETTERS[seat], word: '', choices: null, connected: true, lastSeen: Date.now() };
     h.players.push(np);
@@ -537,7 +537,7 @@
       var m = String(e && e.message);
       if (m === 'not-found') throw new Error('그 코드의 방을 찾을 수 없어요. 코드를 다시 확인해 주세요.');
       if (m === 'playing') throw new Error('이미 게임이 진행 중인 방이에요. 끝난 뒤에 다시 입장해 주세요.');
-      if (m === 'full') throw new Error('방이 가득 찼어요 (최대 6명).');
+      if (m === 'full') throw new Error('방이 가득 찼어요 (최대 ' + MAX_PLAYERS + '명).');
       throw e;
     });
   }
@@ -949,7 +949,7 @@
       </div>
       <div class="form-block">${UI.geminiDetailsHTML('ol')}</div>
       <button class="btn btn-lg btn-block ${allReady ? 'btn-hot' : ''}" id="lobbyStart" type="button" ${allReady ? '' : 'disabled'}>🚀 게임 시작 (${players.length}명)</button>
-      <p class="action-note" id="lobbyStartNote">${allReady ? '모두 준비 완료! 시작하면 A(방장)부터 출제자 턴이 시작돼요.' : players.length < 2 ? '참가자가 2명 이상 모여야 시작할 수 있어요. 코드를 공유해 보세요!' : '아직 단어를 등록하지 않은 참가자가 있어요. 모두 등록하면 시작할 수 있어요.'}</p>
+      <p class="action-note" id="lobbyStartNote">${allReady ? '모두 준비 완료! 시작하면 참가자 순서대로 한 명씩 출제자 턴이 시작돼요. (최대 8인)' : players.length < 2 ? '참가자가 2명 이상 모여야 시작할 수 있어요. 코드를 공유해 보세요!' : '아직 단어를 등록하지 않은 참가자가 있어요. 모두 등록하면 시작할 수 있어요.'}</p>
     ` : `
       <div class="note-box">⏳ 방장이 게임을 시작하길 기다리는 중…<br>내 비밀 단어를 등록해 두면 준비 완료! (${(st.laps || 1)}바퀴 · 최대 ${MAX_PLAYERS}명)</div>
     `;
@@ -983,7 +983,7 @@
             <div>
               <div class="side-card">
                 <h4>📌 방 규칙</h4>
-                <p class="side-tip" style="margin-top:0">· 2~6명 · 각자 <b>서로 무관한 랜덤 단어 5개 중 1개</b> 선택<br>· 힌트 <b>95% 이상</b>이면 즉시 맞히기!<br>· 라운드당 힌트 <b>최대 6개</b> · 6개 모두 95% 미만이면 <b>AI가 95%+ 힌트 자동 제공</b><br>· 맞히기 <b>순서대로 1인 1회</b> · 먼저 맞히면 <b>+100점</b> & 다음 사람 턴<br>· 아무도 못 맞히면 출제자 <b>+100점</b> · 최대 <b>3라운드</b><br>· 전원 ${st.laps || 1}바퀴 후 최종 순위 발표!</p>
+                <p class="side-tip" style="margin-top:0">· 2~8명 · 각자 <b>서로 무관한 랜덤 단어 5개 중 1개</b> 선택<br>· 힌트 <b>95% 이상</b>이면 즉시 맞히기!<br>· 라운드당 힌트 <b>최대 6개</b> · 6개 모두 95% 미만이면 <b>AI가 95%+ 힌트 자동 제공</b><br>· 출제자는 참가자 순서대로 한 명씩!<br>· 맞히기 <b>순서대로 1인 1회</b> · 먼저 맞히면 <b>+100점</b> & 다음 참가자 턴<br>· 아무도 못 맞히면 출제자 <b>+100점</b> · 최대 <b>3라운드</b><br>· 전원 ${st.laps || 1}바퀴 후 최종 순위 발표!</p>
               </div>
               ${isHost ? '<div class="side-card" style="margin-top:12px"><h4>👑 방장 팁</h4><p class="side-tip" style="margin-top:0">· 비밀 단어는 <b>/state에 마스킹(○○)</b>으로만 공개되고, 각 참가자 본인에게만 보여요.<br>· 방을 닫고 나가면 방 코드가 사라져요.</p></div>' : ''}
             </div>
@@ -1061,7 +1061,7 @@
       b.addEventListener('click', function () {
         if (net.pending.word) return;
         net.selected = b.getAttribute('data-word') || '';
-        UI.Sfx.tick();
+        UI.Sfx.select();
         renderLobbyScreen();
       });
     });

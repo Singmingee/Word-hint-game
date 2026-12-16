@@ -2,8 +2,8 @@
    95% 연관단어 — 게임 규칙 상태 머신 (js/core.js)
    ───────────────────────────────────────────────────────────────────
    AI 대결과 온라인 방이 같은 규칙 엔진을 공유합니다.
-   · 참가자 2~6인, 각자 2글자 이상 한글 비밀 단어 1개
-   · 출제자 순서 A → B → C … / 라운드당 힌트 최대 6개 / 95% 이상이면 맞히기 전환
+   · 참가자 2~8인, 각자 2글자 이상 한글 비밀 단어 1개
+   · 출제자 순서 참가자 순서대로 한 명씩 (좌석 A~H) / 라운드당 힌트 최대 6개 / 95% 이상이면 맞히기 전환
    · 6개 모두 95% 미만이면 AI가 95%+ 힌트 1개 자동 제공
    · 맞히기: 나머지 참가자 1인 1회, 맞히면 +100점 & 다음 사람 턴
    · 아무도 못 맞히면 출제자 +100점, 같은 단어로 최대 3라운드
@@ -13,12 +13,12 @@
 (function () {
   'use strict';
 
-  var SEAT_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+  var SEAT_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   var POINTS = 100;
   var MAX_HINTS = 6;
   var MAX_ROUNDS = 3;
   var MIN_PLAYERS = 2;
-  var MAX_PLAYERS = 6;
+  var MAX_PLAYERS = 8;
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ''); }
@@ -27,7 +27,7 @@
   function createMatch(opts) {
     var playersIn = opts.players || [];
     if (playersIn.length < MIN_PLAYERS || playersIn.length > MAX_PLAYERS) {
-      throw new Error('참가자는 2~6명이어야 합니다.');
+      throw new Error('참가자는 2~8명이어야 합니다.');
     }
     var words = opts.words || {};
     var players = playersIn.map(function (p, i) {

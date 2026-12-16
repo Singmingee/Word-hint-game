@@ -36,22 +36,82 @@
   function tone(freq, start, dur, type, vol) {
     var ctx = audio(); if (!ctx) return;
     try {
+      var t0 = ctx.currentTime + start;
       var o = ctx.createOscillator(), g = ctx.createGain();
       o.type = type || 'sine';
-      o.frequency.setValueAtTime(freq, ctx.currentTime + start);
-      g.gain.setValueAtTime(0.0001, ctx.currentTime + start);
-      g.gain.exponentialRampToValueAtTime(vol || 0.08, ctx.currentTime + start + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.08, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       o.connect(g); g.connect(ctx.destination);
-      o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur + 0.03);
+      o.start(t0); o.stop(t0 + dur + 0.03);
     } catch (e) {}
+  }
+  function sweep(f1, f2, start, dur, type, vol) {
+    var ctx = audio(); if (!ctx) return;
+    try {
+      var t0 = ctx.currentTime + start;
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(Math.max(20, f1), t0);
+      o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.07, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  function chord(freqs, start, dur, type, vol) {
+    freqs.forEach(function (f, i) { tone(f, start + i * 0.012, dur, type || 'triangle', vol || 0.06); });
   }
   var Sfx = {
     click: function () { tone(520, 0, 0.07, 'triangle', 0.05); },
+    /* 단어 선택 */
+    select: function () { tone(660, 0, 0.08, 'triangle', 0.06); tone(990, 0.055, 0.14, 'triangle', 0.065); },
+    /* 힌트 제출 */
+    submit: function () { sweep(420, 920, 0, 0.16, 'sine', 0.06); tone(1320, 0.13, 0.1, 'triangle', 0.045); },
     tick: function () { tone(660, 0, 0.09, 'sine', 0.06); },
-    hit: function () { tone(660, 0, 0.12, 'triangle', 0.08); tone(880, 0.09, 0.12, 'triangle', 0.08); tone(1320, 0.18, 0.26, 'triangle', 0.09); },
-    fail: function () { tone(240, 0, 0.16, 'sawtooth', 0.05); tone(170, 0.12, 0.24, 'sawtooth', 0.05); },
-    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.1, 0.22, 'triangle', 0.08); }); },
+    /* 연관도 게이지 상승 (점수에 따라 음높이 상승) */
+    gauge: function (pct) {
+      var p = Math.max(0, Math.min(100, Number(pct) || 0));
+      var f1 = 260 + p * 2.4, f2 = 520 + p * 4.4;
+      sweep(f1, f2, 0, 0.34, 'sine', 0.06);
+      tone(f2, 0.28, 0.1, 'triangle', 0.05);
+      if (p >= 80) tone(f2 * 1.25, 0.36, 0.12, 'triangle', 0.045);
+    },
+    /* 95% 돌파 팡파르 */
+    hit: function () {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) {
+        tone(f, i * 0.085, 0.28, 'triangle', 0.085);
+        tone(f * 2, i * 0.085 + 0.01, 0.22, 'sine', 0.03);
+      });
+      chord([1046.5, 1318.5, 1568], 0.46, 0.55, 'triangle', 0.065);
+    },
+    /* AI 필살기 힌트 등장 */
+    strong: function () {
+      sweep(160, 760, 0, 0.42, 'sawtooth', 0.045);
+      sweep(320, 1520, 0.08, 0.5, 'sine', 0.055);
+      [783.99, 987.77, 1174.66, 1568].forEach(function (f, i) { tone(f, 0.4 + i * 0.07, 0.34, 'triangle', 0.075); });
+      chord([1568, 1975.5], 0.72, 0.5, 'sine', 0.04);
+    },
+    /* 라운드 실패 */
+    fail: function () { tone(330, 0, 0.16, 'sawtooth', 0.045); tone(262, 0.13, 0.18, 'sawtooth', 0.05); tone(175, 0.28, 0.32, 'triangle', 0.055); },
+    /* 턴 전환 */
+    turn: function () { tone(587.33, 0, 0.09, 'sine', 0.055); tone(880, 0.095, 0.15, 'triangle', 0.06); },
+    /* 정답 성공 */
+    win: function () {
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone(f, i * 0.09, 0.24, 'triangle', 0.085); });
+      chord([1046.5, 1318.5, 1568], 0.4, 0.45, 'triangle', 0.06);
+    },
+    /* 최종 우승 팡파르 */
+    victory: function () {
+      [523.25, 523.25, 523.25, 659.25, 783.99, 1046.5, 1318.5, 1568].forEach(function (f, i) {
+        tone(f, i * 0.11, i < 3 ? 0.14 : 0.32, 'triangle', 0.085);
+      });
+      chord([523.25, 659.25, 783.99, 1046.5], 0.9, 0.75, 'triangle', 0.06);
+      sweep(500, 1600, 1.45, 0.45, 'sine', 0.04);
+    },
     type: function () { tone(420, 0, 0.04, 'square', 0.02); }
   };
   function updateSoundBtn() {
@@ -100,7 +160,7 @@
     openModal({
       title: '📖 95% 연관단어 — 게임 규칙',
       body: `
-        <p><b>정답을 말하지 말고, 95%를 향해 힌트를 쌓아라!</b> 2~6명이 각자 비밀 단어를 하나씩 정하고, 돌아가며 출제자가 됩니다.</p>
+        <p><b>정답을 말하지 말고, 95%를 향해 힌트를 쌓아라!</b> 2~8명이 각자 비밀 단어를 하나씩 정하고, 참가자 순서대로 한 명씩 돌아가며 출제자가 됩니다.</p>
         <h4>1. 비밀 단어 정하기 — 🎲 랜덤 단어 5개 중 택1</h4>
         <ul>
           <li>각 참가자(AI 포함)에게 <b>서로 전혀 연관 없는 다양한 분야의 랜덤 단어 5개</b>(모두 <b>2글자 이상</b> 한글)가 제시됩니다. (예: 사과 · 소나기 · 운동화 · 피아노 · 지하철)</li>
@@ -109,7 +169,7 @@
         </ul>
         <h4>2. 출제자 턴 · 힌트 · 95% 기준</h4>
         <ul>
-          <li>A → B → C → D 순서대로 한 명씩 출제자(타겟)가 됩니다.</li>
+          <li>참가자 순서대로 한 명씩 돌아가며 출제자(타겟)가 됩니다. (최대 8인 · 좌석 A~H)</li>
           <li>출제자는 자기 단어와 연관된 <b>힌트 단어</b>를 하나씩 입력하고, <b>AI 연관도 판정기</b>가 0~100%를 실시간 계산합니다.</li>
           <li><span class="hl">95% 이상</span>이 나오면 그 라운드 힌트는 즉시 끝나고 <b>맞히기 단계</b>로 전환!</li>
           <li>95% 미만이면 계속 — 한 라운드에 <b>최대 6개</b>의 힌트.</li>
@@ -119,9 +179,9 @@
         <h4>3. 맞히기 · 득점 · 최대 3라운드</h4>
         <ul>
           <li>맞히기 단계에서 나머지 참가자는 <b>순서대로 1인당 1번씩</b> 정답을 입력합니다.</li>
-          <li><b>누군가 맞히면</b> → 맞힌 사람 <span class="hl">+100점</span> → 바로 다음 사람(B)의 단어를 맞히는 턴으로 이동!</li>
+          <li><b>누군가 맞히면</b> → 맞힌 사람 <span class="hl">+100점</span> → 바로 다음 참가자의 단어를 맞히는 턴으로 이동!</li>
           <li><b>아무도 못 맞히면</b> → 출제자 <span class="hl">+100점</span> → 같은 단어로 최대 2라운드 더 진행(총 3라운드: 1R → 2R → 3R).</li>
-          <li>못 맞히는 라운드마다 출제자가 +100점. <b>3라운드까지 아무도 못 맞히면 정답 공개</b> 후 다음 사람(B)의 턴으로!</li>
+          <li>못 맞히는 라운드마다 출제자가 +100점. <b>3라운드까지 아무도 못 맞히면 정답 공개</b> 후 다음 참가자의 턴으로!</li>
           <li>전원이 한 바퀴(설정한 바퀴 수: 1~3바퀴) 끝나면 <b>최종 우승자·순위표</b> 발표!</li>
         </ul>
         <h4>4. AI 연관도 판정 엔진</h4>
@@ -235,7 +295,7 @@
       </div>
     </div>`;
   }
-  function animateGauge(rootEl, from, to, dur) {
+  function animateGauge(rootEl, from, to, dur, onDone) {
     var wrap = rootEl.querySelector('.gauge-wrap'); if (!wrap) return;
     var num = wrap.querySelector('[data-num]');
     var arc = wrap.querySelector('[data-arc]');
@@ -250,10 +310,24 @@
       num.textContent = Math.round(v);
       arc.setAttribute('stroke-dashoffset', (C * (1 - v / 100)).toFixed(2));
       if (k < 1) requestAnimationFrame(frame);
-      else { num.textContent = String(to); arc.setAttribute('stroke-dashoffset', (C * (1 - to / 100)).toFixed(2)); }
+      else {
+        num.textContent = String(to);
+        arc.setAttribute('stroke-dashoffset', (C * (1 - to / 100)).toFixed(2));
+        if (typeof onDone === 'function') { try { onDone(); } catch (e) {} }
+      }
     }
     requestAnimationFrame(frame);
   }
+
+  /* 이름 뒤 조사: 받침 유무에 따라 '이/가' 선택 (민수가 / 지은이가) */
+  function subjectParticle(name) {
+    var s = String(name || '').trim();
+    if (!s) return '가';
+    var code = s.charCodeAt(s.length - 1);
+    if (code < 0xAC00 || code > 0xD7A3) return '가';
+    return ((code - 0xAC00) % 28) !== 0 ? '이' : '가';
+  }
+  function withIga(name) { return String(name || '') + subjectParticle(name); }
 
   /* ───────────────────────── 게임 화면 조각들 ───────────────────────── */
   function playerOf(state, id) {
@@ -276,9 +350,10 @@
     return '아직 <span class="hl">95% 미만</span>… 계속 힌트를 줄 수 있어요. (95% 이상이면 즉시 힌트 종료!)';
   }
 
-  function judgeCardHTML(state) {
+  function judgeCardHTML(state, view) {
     var hints = state.hints || [];
     var last = hints.length ? hints[hints.length - 1] : null;
+    var aiStatus = view && view.aiStatus;
     if (state.judging) {
       return `<div class="judge-card" data-tier="mid"><div class="judge-inner" style="justify-content:flex-start">
         <div class="gauge-wrap" style="display:flex;align-items:center;justify-content:center"><div class="spinner" style="width:34px;height:34px;border-width:4px"></div></div>
@@ -288,10 +363,14 @@
       </div></div>`;
     }
     if (state.awaitingStrong) {
-      return `<div class="judge-card" data-tier="mid"><div class="judge-inner" style="justify-content:flex-start">
+      var strongTxt = (aiStatus && aiStatus.kind === 'strong')
+        ? `<b>🤖 ${esc(withIga(aiStatus.name))} 필살기 힌트를 고민 중...</b>`
+        : '<b>🤖 AI가 필살기 힌트를 고민 중...</b>';
+      return `<div class="judge-card strong-wait" data-tier="mid"><div class="judge-inner" style="justify-content:flex-start">
         <div class="gauge-wrap" style="display:flex;align-items:center;justify-content:center"><div class="spinner" style="width:34px;height:34px;border-width:4px"></div></div>
-        <div class="judge-side"><div class="judge-word">🤖 AI 필살기 힌트 준비 중…</div>
-        <div class="judging-row"><span>6개 힌트가 모두 95% 미만! AI가 95% 이상 핵심 힌트를 찾고 있어요.</span></div></div>
+        <div class="judge-side"><div class="judge-word">⚡ AI 필살기 힌트 준비 중…</div>
+        <div class="judging-row"><span class="typing-dots"><i></i><i></i><i></i></span><span>${strongTxt}</span></div>
+        <p class="judge-reason">6개 힌트가 모두 95% 미만! AI가 95% 이상 핵심 힌트를 찾고 있어요.</p></div>
       </div></div>`;
     }
     if (!last) {
@@ -397,10 +476,12 @@
     var target = playerOf(state, state.targetId);
     if (!target) return '';
     var isTarget = me.id === state.targetId;
+    var aiStatus = view.aiStatus || null;
 
     if (state.phase === 'hint') {
       if (state.judging || state.awaitingStrong) {
-        return `<div class="action-card"><div class="action-wait"><span class="spinner"></span><span><b>AI 판정 중…</b> 잠시만 기다려 주세요!</span></div></div>`;
+        var waitTxt = state.awaitingStrong ? '<b>🤖 AI 필살기 힌트를 고민 중...</b> 잠시만 기다려 주세요!' : '<b>AI 판정 중…</b> 잠시만 기다려 주세요!';
+        return `<div class="action-card"><div class="action-wait"><span class="spinner"></span><span>${waitTxt}</span></div></div>`;
       }
       if (isTarget) {
         var left = CORE.MAX_HINTS - (state.hints || []).length;
@@ -415,8 +496,12 @@
         </div>`;
       }
       if (isAiPlayer(target)) {
-        return `<div class="action-card"><div class="action-title">🤖 출제자 ${esc(target.name)}가 힌트를 고르는 중…</div>
-          <div class="action-wait"><span class="typing-dots"><i></i><i></i><i></i></span><span><b>${esc(target.name)}</b>가 힌트를 고민하고 있어요. 잠시 후 AI 판정 결과가 표시됩니다.</span></div></div>`;
+        if (aiStatus && aiStatus.kind === 'hint') {
+          return `<div class="action-card ai-turn"><div class="action-title">🤖 출제자 ${esc(target.name)} — 힌트 고민 중 <span class="kbd-hint">힌트 ${(state.hints || []).length + 1} / ${CORE.MAX_HINTS}</span></div>
+            <div class="action-wait"><span class="typing-dots"><i></i><i></i><i></i></span><span><b>🤖 ${esc(withIga(target.name))} 힌트를 고민 중...</b></span></div></div>`;
+        }
+        return `<div class="action-card ai-turn"><div class="action-title">🤖 출제자 ${esc(target.name)}의 힌트 공개!</div>
+          <div class="action-wait"><span class="spark">✨</span><span><b>${esc(target.name)}</b>의 힌트 판정 결과를 확인하는 중…</span></div></div>`;
       }
       return `<div class="action-card"><div class="action-title">⏳ 출제자 ${esc(target.name)}의 힌트를 기다리는 중…</div>
         <div class="action-wait"><span class="typing-dots"><i></i><i></i><i></i></span><span><b>${esc(target.name)}</b>가 힌트를 입력하고 있어요. 95%가 넘으면 모두 맞히기에 도전!</span></div></div>`;
@@ -435,11 +520,25 @@
             <input class="field" id="guessInput" type="text" maxlength="20" placeholder="${pendingG ? '제출 중…' : '정답이라고 생각하는 단어'}" aria-label="정답 입력" ${pendingG ? 'disabled' : ''} autocomplete="off" spellcheck="false">
             <button class="btn btn-hot" id="guessBtn" type="submit" ${pendingG ? 'disabled' : ''}>${pendingG ? '제출 중…' : '정답 제출'}</button>
           </form>
-          <p class="action-note">🎯 한 번뿐인 기회! 맞히면 +100점을 받고 바로 다음 출제자로 넘어갑니다. 틀려도 다음 사람에게 기회가 넘어가요.</p>`;
+          <p class="action-note">🎯 한 번뿐인 기회! 맞히면 +100점을 받고 바로 다음 출제자로 넘어갑니다. 틀려도 다음 참가자에게 기회가 넘어가요.</p>`;
       } else {
+        var aiWaitHTML;
+        if (active && isAiPlayer(active)) {
+          if (aiStatus && aiStatus.kind === 'guess') {
+            aiWaitHTML = `<span class="typing-dots"><i></i><i></i><i></i></span><span><b>🤖 ${esc(withIga(active.name))} 정답을 고민 중...</b></span>`;
+          } else if (aiStatus && aiStatus.kind === 'guess-reveal') {
+            aiWaitHTML = `<span class="spark">✨</span><span><b>🤖 ${esc(aiStatus.name)}</b>의 추측 결과 확인 중…</span>`;
+          } else if (aiStatus && aiStatus.kind === 'hint-reveal') {
+            aiWaitHTML = `<span class="spark">🔥</span><span>힌트 공개! 잠시 후 <b>${esc(withIga(active.name))}</b> 추측이 시작돼요.</span>`;
+          } else {
+            aiWaitHTML = `<span class="typing-dots"><i></i><i></i><i></i></span><span><b>🤖 ${esc(withIga(active.name))}</b> 정답을 준비 중…</span>`;
+          }
+        } else {
+          aiWaitHTML = `<span class="spinner"></span><span><b>${active ? esc(active.seatLetter + '·' + active.name) : '다음 참가자'}</b>의 차례를 기다리는 중…</span>`;
+        }
         auth = `<div class="action-title">🔥 맞히기 단계 — 순서대로 한 명씩 도전!</div>
           ${guessOrderHTML(state)}${guessLogHTML(state)}
-          <div class="action-wait">${active && isAiPlayer(active) ? '<span class="typing-dots"><i></i><i></i><i></i></span>' : '<span class="spinner"></span>'}<span><b>${active ? esc(active.seatLetter + '·' + active.name) : '다음 참가자'}</b>${active && isAiPlayer(active) ? '가 생각 중…' : '의 차례를 기다리는 중…'}</span></div>
+          <div class="action-wait">${aiWaitHTML}</div>
           <p class="action-note">정답을 맞히면 그 사람이 +100점을 받고 바로 다음 출제자로! 아무도 못 맞히면 출제자 ${esc(target.name)}가 +100점을 받아요.</p>`;
       }
       return `<div class="action-card guess">${auth}</div>`;
@@ -472,7 +571,7 @@
       return `<div class="result-card guessed">
         <span class="result-emoji">🎉</span>
         <h3 class="result-title">정답! <b>${esc(gSeat)}·${esc(gName)}</b><span class="pts">+${res.points}점</span></h3>
-        <p class="result-sub">바로 다음 사람의 비밀 단어를 맞히는 턴으로 넘어갑니다!</p>
+        <p class="result-sub">바로 다음 참가자의 비밀 단어를 맞히는 턴으로 넘어갑니다!</p>
         <div class="result-answer">정답은 <b>${esc(res.word)}</b></div>
         ${guessesHTML ? '<div class="result-guesses">' + guessesHTML + '</div>' : ''}
         <div class="result-actions"><button class="btn btn-lg" id="nextBtn" type="button">${nextLabel}</button></div>
@@ -562,7 +661,7 @@
     if (state.phase === 'turnResult') {
       body = resultCardHTML(view) + (state.hints && state.hints.length ? hintsTimelineHTML(state) : '');
     } else {
-      body = targetCardHTML(view) + judgeCardHTML(state) + hintsTimelineHTML(state) + actionAreaHTML(view);
+      body = targetCardHTML(view) + judgeCardHTML(state, view) + hintsTimelineHTML(state) + actionAreaHTML(view);
     }
     return body;
   }
@@ -582,7 +681,7 @@
               · 힌트 <b>95% 이상</b> → 즉시 맞히기!<br>
               · 힌트는 라운드당 <b>최대 6개</b><br>
               · 6개 모두 95% 미만 → <b>AI 필살기 힌트</b> 자동 제공<br>
-              · 맞히기 <b>1인 1회</b> · 먼저 맞히면 <b>+100점</b> & 다음 사람 턴<br>
+              · 맞히기 <b>1인 1회</b> · 먼저 맞히면 <b>+100점</b> & 다음 참가자 턴<br>
               · 아무도 못 맞히면 출제자 <b>+100점</b> · 최대 <b>3라운드</b>
             </p>
             <div class="side-actions">
@@ -609,30 +708,84 @@
       container._matchId = view.matchId;
       container._hintSig = '';
       container._resultSig = '';
+      container._turnSig = '';
+      container._guessSig = '';
       container._prevPct = 0;
     }
     container.innerHTML = gameHTML(view);
 
-    // 새 힌트 게이지 애니메이션 + 효과음
-    var hints = view.state.hints || [];
+    var state = view.state;
+    var hints = state.hints || [];
     var last = hints.length ? hints[hints.length - 1] : null;
     var sig = hints.length + '|' + (last ? last.text + '|' + last.percent + '|' + (last.by || '') : '');
+    var judgeCardEl = container.querySelector('.judge-card');
+    var gaugeWrapEl = container.querySelector('.gauge-wrap');
+
+    // 새 힌트 등장 팝·슬라이드 + 게이지 카운트업 + 효과음
     if (container._hintSig !== sig) {
-      var wasEmpty = !container._hintSig || container._hintSig.indexOf('0|') === 0;
+      var prevSig = container._hintSig;
+      var wasEmpty = !prevSig || prevSig.indexOf('0|') === 0;
       container._hintSig = sig;
       if (last && hints.length > 0) {
         var from = wasEmpty ? 0 : (container._prevPct || 0);
-        animateGauge(container, from, last.percent, 850);
-        if (last.percent >= 95) Sfx.hit(); else Sfx.tick();
+        var isStrong = last.by === 'auto';
+        var isHit = last.percent >= 95;
+        if (judgeCardEl) judgeCardEl.classList.add(isStrong ? 'strong-pop' : 'pop-in');
+        if (gaugeWrapEl) gaugeWrapEl.classList.add('gauge-pop');
+        var chips = container.querySelectorAll('.hint-timeline .hint-chip');
+        if (chips.length) chips[chips.length - 1].classList.add('fresh');
+        var slots = container.querySelectorAll('.slot.filled');
+        if (slots.length) slots[slots.length - 1].classList.add('fresh');
+        if (isStrong) {
+          var autoSlot = container.querySelector('.slot.auto-slot.filled');
+          if (autoSlot) autoSlot.classList.add('strong-pop');
+          Sfx.strong();
+        } else if (isHit) {
+          Sfx.hit();
+        } else {
+          Sfx.gauge(last.percent);
+        }
+        animateGauge(container, from, last.percent, isHit ? 1000 : 850, function () {
+          if (gaugeWrapEl && gaugeWrapEl.parentNode) gaugeWrapEl.classList.add('gauge-done');
+          if (isHit && judgeCardEl && judgeCardEl.parentNode) judgeCardEl.classList.add('hit-burst');
+        });
       }
       container._prevPct = last ? last.percent : 0;
     }
-    // 턴 결과 효과음
-    var res = view.state.result;
+
+    // 턴 전환(다음 출제자 · 새 라운드) 슬라이드 애니메이션 + 효과음
+    var turnSig = [state.targetId, state.round, state.lap].join('|');
+    if (container._turnSig && container._turnSig !== turnSig) {
+      var targetCardEl = container.querySelector('.target-card');
+      if (targetCardEl) targetCardEl.classList.add('turn-in');
+      var targetChipEl = container.querySelector('.score-chip.target');
+      if (targetChipEl) targetChipEl.classList.add('turn-in');
+      if (state.phase !== 'turnResult' && state.phase !== 'finished') Sfx.turn();
+    }
+    container._turnSig = turnSig;
+
+    // 새 추측 로그 등장 애니메이션
+    var guesses = state.guesses || [];
+    var gsig = guesses.length + '|' + (guesses.length ? guesses[guesses.length - 1].pid + guesses[guesses.length - 1].text : '');
+    if (container._guessSig !== gsig) {
+      var prevGcount = parseInt(container._guessSig, 10) || 0;
+      container._guessSig = gsig;
+      if (guesses.length > prevGcount) {
+        var gItems = container.querySelectorAll('.guess-item');
+        if (gItems.length) gItems[gItems.length - 1].classList.add('fresh');
+        var nowChip = container.querySelector('.go-chip.now');
+        if (nowChip) nowChip.classList.add('turn-in');
+      }
+    }
+
+    // 턴 결과 카드 애니메이션 + 효과음
+    var res = state.result;
     var rsig = res ? res.type + '|' + res.round + '|' + (res.guesserId || '') + '|' + (res.targetId || '') : '';
     if (rsig && container._resultSig !== rsig) {
       container._resultSig = rsig;
       if (res.type === 'guessed') Sfx.win(); else Sfx.fail();
+      var resCardEl = container.querySelector('.result-card');
+      if (resCardEl) resCardEl.classList.add('fresh');
     }
     if (!rsig) container._resultSig = '';
 
@@ -725,6 +878,10 @@
   function renderFinal(container, view, handlers) {
     handlers = handlers || {};
     container.innerHTML = finalHTML(view);
+    if (container._finalSig !== view.matchId) {
+      container._finalSig = view.matchId;
+      Sfx.victory();
+    }
     var rp = container.querySelector('#replayBtn');
     if (rp) rp.addEventListener('click', function () { Sfx.click(); if (handlers.onReplay) handlers.onReplay(); });
     var hm = container.querySelector('#homeBtn');
@@ -757,7 +914,7 @@
     screenEl.innerHTML = `<div class="home" id="homeWrap">
       <section class="hero">
         <div>
-          <span class="hero-eyebrow">🧠 친구들과 두뇌 서바이벌 · 2~6인</span>
+          <span class="hero-eyebrow">🧠 친구들과 두뇌 서바이벌 · 2~8인</span>
           <h1><span class="pct-title">95%</span> <span class="grad">연관단어</span></h1>
           <p class="hero-sub">정답은 금지! 출제자의 힌트가 <b>AI 판정 95%</b>에 닿는 순간, 모두가 추리를 시작합니다.<br>🎲 서로 무관한 랜덤 단어 5개 중 하나를 골라 비밀 단어를 정하고, <b>95% 돌파</b>면 순서대로 맞히기 도전!</p>
           <div class="hero-cta">
@@ -779,15 +936,15 @@
         <button class="mode-card ai" id="modeAi" type="button">
           <div class="mode-emoji">🤖</div>
           <h3>AI 대결</h3>
-          <p>친구가 없어도 바로 한 판! 나 + AI 친구 1~5명, 최대 6인이서 AI 연관도 판정기와 두뇌 싸움.</p>
-          <div class="mode-meta"><span class="pill-tag">2~6인</span><span class="pill-tag">난이도 3단계</span><span class="pill-tag">1~3바퀴</span></div>
+          <p>친구가 없어도 바로 한 판! 나 + AI 친구 1~7명, 최대 8인까지 AI 연관도 판정기와 두뇌 싸움.</p>
+          <div class="mode-meta"><span class="pill-tag">2~8인</span><span class="pill-tag">난이도 3단계</span><span class="pill-tag">1~3바퀴</span></div>
           <span class="mode-cta">바로 플레이 <span class="arrow">→</span></span>
         </button>
         <button class="mode-card online" id="modeOnline" type="button">
           <div class="mode-emoji">🌐</div>
           <h3>온라인 친구 방</h3>
           <p>6자리 방 코드나 초대 링크로 친구를 부르세요. 위치를 허용하면 반경 5km 안의 열린 방도 찾아줘요.</p>
-          <div class="mode-meta"><span class="pill-tag">2~6인</span><span class="pill-tag">6자리 코드</span><span class="pill-tag">📍 반경 5km</span></div>
+          <div class="mode-meta"><span class="pill-tag">2~8인</span><span class="pill-tag">6자리 코드</span><span class="pill-tag">📍 반경 5km</span></div>
           <span class="mode-cta">방 만들기 / 참가 <span class="arrow">→</span></span>
         </button>
       </section>
@@ -795,9 +952,9 @@
       <div class="section-title" id="howItWorks"><h2>🎮 이렇게 즐겨요</h2><button class="link-btn" id="howBtn" type="button">전체 규칙 보기</button></div>
       <section class="steps-grid">
         <div class="step-card"><span class="step-no">1</span><h4>랜덤 단어 5개 중 택1</h4><p>서로 전혀 연관 없는 <b>다양한 분야의 단어 5개</b>(2글자 이상)가 제시돼요. 그중 <b>1개를 선택</b>해 비밀 단어로 확정! 다른 사람에게는 <b>○○</b>로 가려져요.</p></div>
-        <div class="step-card"><span class="step-no">2</span><h4>힌트 & AI 95% 판정</h4><p>A→B→C→D 순서로 출제자! 연관 힌트를 넣으면 AI가 <b>0~100%</b> 판정. <b>95% 이상</b>이면 힌트 종료 → 맞히기 전환. 아니면 최대 <b>6개</b>까지.</p></div>
+        <div class="step-card"><span class="step-no">2</span><h4>힌트 & AI 95% 판정</h4><p>참가자 순서대로 한 명씩 돌아가며 출제자! (최대 8인) 연관 힌트를 넣으면 AI가 <b>0~100%</b> 판정. <b>95% 이상</b>이면 힌트 종료 → 맞히기 전환. 아니면 최대 <b>6개</b>까지.</p></div>
         <div class="step-card"><span class="step-no">3</span><h4>6개 실패? AI 필살기</h4><p>힌트 6개가 모두 95% 미만이면 <b>AI가 95% 이상 핵심 힌트 1개를 무조건 자동 제공!</b> 그리고 모두 맞히기 단계로.</p></div>
-        <div class="step-card"><span class="step-no">4</span><h4>1인 1회 추측 · 최대 3R</h4><p>순서대로 <b>1인 1번씩</b> 정답 도전! 먼저 맞히면 <b>+100점</b> & 바로 다음 사람 턴. 아무도 못 맞히면 출제자 <b>+100점</b> & 같은 단어로 최대 3라운드, 다 못 맞히면 정답 공개 후 다음 사람!</p></div>
+        <div class="step-card"><span class="step-no">4</span><h4>1인 1회 추측 · 최대 3R</h4><p>순서대로 <b>1인 1번씩</b> 정답 도전! 먼저 맞히면 <b>+100점</b> & 바로 다음 참가자 턴. 아무도 못 맞히면 출제자 <b>+100점</b> & 같은 단어로 최대 3라운드, 다 못 맞히면 정답 공개 후 다음 참가자!</p></div>
       </section>
 
       <section class="engine-note">
@@ -820,13 +977,13 @@
   }
 
   /* ═══════════════════════════ AI 대결 세팅 ═══════════════════════════ */
-  var AI_NAMES = ['민수', '지은', '도윤', '수아', '하준', '예린'];
+  var AI_NAMES = ['민수', '지은', '도윤', '수아', '하준', '예린', '유나'];
   var setup = { step: 1, nick: '', n: 4, difficulty: 'normal', laps: 1, choices: null, selected: '' };
 
   function loadSetupDefaults() {
     try {
       var saved = JSON.parse(lsGet('whg.ai', '{}') || '{}');
-      if (saved.n >= 2 && saved.n <= 6) setup.n = saved.n;
+      if (saved.n >= 2 && saved.n <= 8) setup.n = saved.n;
       if (saved.difficulty) setup.difficulty = saved.difficulty;
       if (saved.laps >= 1 && saved.laps <= 3) setup.laps = saved.laps;
     } catch (e) {}
@@ -873,7 +1030,7 @@
     loadSetupDefaultsOnce();
     setup.step = step || 1;
     if (setup.step === 2 && !setup.choices) { setup.choices = AI.topicChoices([]); setup.selected = ''; }
-    var segN = [2, 3, 4, 5, 6].map(function (n) { return `<button type="button" data-n="${n}" class="${setup.n === n ? 'on' : ''}">${n}인</button>`; }).join('');
+    var segN = [2, 3, 4, 5, 6, 7, 8].map(function (n) { return `<button type="button" data-n="${n}" class="${setup.n === n ? 'on' : ''}">${n}인</button>`; }).join('');
     var segD = [['easy', '😊 쉬움'], ['normal', '🙂 보통'], ['hard', '😈 어려움']].map(function (d) { return `<button type="button" data-d="${d[0]}" class="${setup.difficulty === d[0] ? 'on' : ''}">${d[1]}</button>`; }).join('');
     var segL = [1, 2, 3].map(function (l) { return `<button type="button" data-l="${l}" class="${setup.laps === l ? 'on' : ''}">${l}바퀴</button>`; }).join('');
 
@@ -890,7 +1047,7 @@
             <input class="field" id="aiNick" type="text" maxlength="10" value="${esc(setup.nick)}" placeholder="예: 승민" autocomplete="off">
           </div>
           <div class="form-block">
-            <div class="form-label">참가 인원 <small>나 + AI ${setup.n - 1}명 · 2~6인</small></div>
+            <div class="form-label">참가 인원 <small>나 + AI ${setup.n - 1}명 · 2~8인</small></div>
             <div class="seg" id="segN">${segN}</div>
           </div>
           <div class="form-block">
@@ -902,7 +1059,7 @@
             <div class="seg warm" id="segL">${segL}</div>
           </div>
           <div class="form-block">
-            <div class="form-label">좌석 순서 <small>출제자 순서 A → B → C …</small></div>
+            <div class="form-label">좌석 순서 <small>참가자 순서대로 한 명씩 출제자 (최대 8인)</small></div>
             ${aiSeatPreviewHTML(1)}
           </div>
           <div class="form-block">${geminiDetailsHTML('ai')}</div>
@@ -923,7 +1080,7 @@
               <button class="btn" id="wordStart" type="button" ${setup.selected ? '' : 'disabled'}>${setup.selected ? '“' + esc(setup.selected) + '”로 확정하고 시작 →' : '단어를 먼저 선택해 주세요'}</button>
             </div>
           </div>
-          <div class="note-box">💡 AI 친구들도 각자 서로 무관한 랜덤 단어 5개 중 하나를 골라 비밀 단어를 정해요. 내 차례(A)가 끝나면 B → C → … 순서로 출제자가 바뀌고, 내 단어는 내가 출제자일 때 힌트로 설명해야 해요!</div>
+          <div class="note-box">💡 AI 친구들도 각자 서로 무관한 랜덤 단어 5개 중 하나를 골라 비밀 단어를 정해요. 내 차례가 끝나면 참가자 순서대로 다음 출제자로 넘어가고, 내 단어는 내가 출제자일 때 힌트로 설명해야 해요!</div>
           <div class="field-row" style="margin-top:16px">
             <button class="btn btn-soft" id="aiPrev" type="button">← 설정으로</button>
           </div>
@@ -973,7 +1130,7 @@
     screenEl.querySelectorAll('.word-option').forEach(function (b) {
       b.addEventListener('click', function () {
         setup.selected = b.getAttribute('data-word') || '';
-        Sfx.tick();
+        Sfx.select();
         renderAiSetup(2);
       });
     });
@@ -1001,6 +1158,21 @@
   /* ═══════════════════════════ AI 대결 컨트롤러 ═══════════════════════════ */
   var aiMatch = null;
   var matchSeq = 0;
+  /* AI 턴 템포(ms): 생각 중 → 공개 → 다음 행동까지 읽을 시간을 준다 */
+  var AI_TEMPO = {
+    hintThink: 1500,
+    hintThinkNext: 1400,
+    hintReveal: 1500,
+    guessThink: 1650,
+    guessThinkNext: 1500,
+    guessReveal: 1450,
+    strongThink: 1750,
+    strongReveal: 1650
+  };
+  function setAiStatus(kind, p) {
+    if (!aiMatch) return;
+    aiMatch.aiStatus = (kind && p) ? { kind: kind, pid: p.id, name: p.name } : null;
+  }
 
   function buildAiView() {
     var core = aiMatch.core;
@@ -1013,6 +1185,7 @@
       myWord: CORE.myWord(core, aiMatch.you.id),
       state: pub,
       online: null,
+      aiStatus: aiMatch.aiStatus ? { kind: aiMatch.aiStatus.kind, pid: aiMatch.aiStatus.pid, name: aiMatch.aiStatus.name } : null,
       geminiOn: AI.gemini.isOn()
     };
   }
@@ -1062,7 +1235,7 @@
     }
     var core = CORE.createMatch({ players: players, laps: setup.laps, difficulty: setup.difficulty, words: words });
     setup.choices = null; setup.selected = '';
-    aiMatch = { matchId: ++matchSeq, core: core, you: { id: 'me', name: setup.nick || '플레이어' }, timers: [], difficulty: setup.difficulty, laps: setup.laps, busy: false };
+    aiMatch = { matchId: ++matchSeq, core: core, you: { id: 'me', name: setup.nick || '플레이어' }, timers: [], difficulty: setup.difficulty, laps: setup.laps, busy: false, aiStatus: null };
     renderAiGame();
     progressAi();
   }
@@ -1071,18 +1244,34 @@
     if (!aiMatch) return;
     clearAiTimers();
     var st = aiMatch.core;
-    if (st.phase === 'turnResult' || st.phase === 'finished' || st.finished) return;
+    if (st.phase === 'turnResult' || st.phase === 'finished' || st.finished) { setAiStatus(null); return; }
     if (st.phase === 'hint') {
       if (st.judging) return;
-      if (st.awaitingStrong) { aiLater(runAutoStrongHint, 900); return; }
       var t = CORE.target(st);
-      if (t && t.isAI) aiLater(runAiTargetHint, st.hints.length === 0 ? 1250 : 1000);
+      if (st.awaitingStrong) {
+        setAiStatus('strong', t && t.isAI ? t : null);
+        renderAiGame();
+        aiLater(runAutoStrongHint, AI_TEMPO.strongThink);
+        return;
+      }
+      if (t && t.isAI) {
+        setAiStatus('hint', t);
+        renderAiGame();
+        aiLater(runAiTargetHint, st.hints.length === 0 ? AI_TEMPO.hintThink : AI_TEMPO.hintThinkNext);
+      } else {
+        setAiStatus(null);
+      }
       return;
     }
     if (st.phase === 'guess') {
       var g = CORE.activeGuesser(st);
-      if (g && g.isAI) aiLater(runAiGuess, (st.guesses || []).length === 0 ? 1150 : 900);
-      return;
+      if (g && g.isAI) {
+        setAiStatus('guess', g);
+        renderAiGame();
+        aiLater(runAiGuess, (st.guesses || []).length === 0 ? AI_TEMPO.guessThink : AI_TEMPO.guessThinkNext);
+      } else {
+        setAiStatus(null);
+      }
     }
   }
 
@@ -1108,8 +1297,10 @@
         }
       }
     }
+    setAiStatus('hint-reveal', t);
     renderAiGame();
-    progressAi();
+    // 힌트 공개를 읽을 시간을 준 뒤 다음 AI 행동(다음 힌트·추측)으로
+    aiLater(progressAi, AI_TEMPO.hintReveal);
   }
 
   function runAutoStrongHint() {
@@ -1126,13 +1317,15 @@
       if (!r.ok) {
         CORE.appendStrongHint(st, { hint: AI.shapeHint(t.word), percent: 97, source: 'shape', reason: '🤖 AI 필살기 힌트!', evidence: [] });
       }
+      setAiStatus(null);
       renderAiGame();
-      progressAi();
+      aiLater(progressAi, AI_TEMPO.strongReveal);
     }).catch(function () {
       if (!aiMatch || aiMatch.core !== st) return;
       CORE.appendStrongHint(st, { hint: AI.shapeHint(t.word), percent: 97, source: 'shape', reason: '🤖 AI 필살기 힌트!', evidence: [] });
+      setAiStatus(null);
       renderAiGame();
-      progressAi();
+      aiLater(progressAi, AI_TEMPO.strongReveal);
     });
   }
 
@@ -1147,8 +1340,10 @@
     var d = AI.aiDecideGuess({ targetWord: t.word, hints: st.hints, difficulty: aiMatch.difficulty, alreadyGuessed: already });
     var res = CORE.submitGuess(st, g.id, d.guess, AI.compareGuess);
     if (!res.ok) { console.warn('AI guess failed:', res.error); return; }
+    setAiStatus('guess-reveal', g);
     renderAiGame();
-    progressAi();
+    // 추측 결과(정답/오답)를 읽을 시간을 준 뒤 다음으로
+    aiLater(progressAi, AI_TEMPO.guessReveal);
   }
 
   function humanSubmitHint(text) {
@@ -1163,7 +1358,7 @@
     if (st.hints.some(function (h) { return h.text === cleaned; })) { toast('이번 라운드에서 이미 쓴 힌트예요. 다른 힌트를 주세요.', 'err'); renderAiGame(); return; }
     st.judging = { pid: t.id, text: cleaned };
     renderAiGame();
-    Sfx.click();
+    Sfx.submit();
     var prev = st.hints.map(function (h) { return { text: h.text, percent: h.percent }; });
     AI.judgeSmart(t.word, cleaned, { previousHints: prev, round: st.round }).then(function (res) {
       if (!aiMatch || aiMatch.core !== st) return;
@@ -1173,7 +1368,7 @@
       var r = CORE.submitHint(st, t.id, cleaned, judged);
       if (!r.ok) toast(r.error, 'err');
       renderAiGame();
-      progressAi();
+      aiLater(progressAi, 1300);
     }).catch(function (err) {
       if (!aiMatch || aiMatch.core !== st) return;
       st.judging = null;
@@ -1181,7 +1376,7 @@
       var r = CORE.submitHint(st, t.id, cleaned, { percent: res.percent, reason: res.reason, evidence: res.evidence, relation: res.relation, source: 'local', by: 'human' });
       if (!r.ok) toast(r.error, 'err');
       renderAiGame();
-      progressAi();
+      aiLater(progressAi, 1300);
     });
   }
 
@@ -1193,9 +1388,9 @@
     if (!g || g.id !== aiMatch.you.id) return;
     var res = CORE.submitGuess(st, aiMatch.you.id, text, AI.compareGuess);
     if (!res.ok) { toast(res.error, 'err'); return; }
-    Sfx.click();
+    Sfx.submit();
     renderAiGame();
-    progressAi();
+    aiLater(progressAi, 1200);
   }
 
   function aiNextTurn() {
@@ -1204,6 +1399,7 @@
     if (st.phase !== 'turnResult') return;
     var r = CORE.nextTurn(st);
     if (!r.ok) { toast(r.error, 'err'); return; }
+    setAiStatus(null);
     if (st.finished || st.phase === 'finished') renderAiFinish();
     else { renderAiGame(); progressAi(); }
   }

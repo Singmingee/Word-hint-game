@@ -375,7 +375,7 @@ button { cursor: pointer; }
 .hints-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 800; color: var(--ink-2); margin-bottom: 10px; letter-spacing: 0.02em; }
 .hints-title .count { color: var(--ink-3); font-weight: 700; }
 .hint-timeline { display: flex; flex-wrap: wrap; gap: 7px; }
-.hint-chip { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 13px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); font-weight: 800; font-size: 14.5px; animation: chipIn 0.32s ease-out; }
+.hint-chip { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 13px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); font-weight: 800; font-size: 14.5px; }
 .hint-chip .idx { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; border-radius: 6px; font-size: 11px; font-weight: 900; background: rgba(255, 255, 255, 0.11); color: var(--ink-2); }
 .hint-chip small { font-size: 12.5px; font-weight: 800; }
 .hint-chip.t-low small { color: #7dd3fc; }
@@ -523,6 +523,160 @@ button { cursor: pointer; }
 .go-chip.submitted { background: rgba(52, 211, 153, 0.16); border-color: rgba(52, 211, 153, 0.45); color: #a7f3d0; }
 .go-chip.waiting { opacity: 0.75; }
 .result-g.correct { background: rgba(52, 211, 153, 0.16); border: 1px solid rgba(52, 211, 153, 0.45); color: #a7f3d0; }
+
+/* ═══════════════ 애니메이션 (힌트 등장 · 게이지 · 필살기 · 결과 · 턴 전환) ═══════════════ */
+/* 힌트 슬롯/카드/칩 등장 팝·슬라이드 */
+.hint-chip.fresh { animation: chipPop 0.46s cubic-bezier(0.2, 1.35, 0.4, 1) both; transform-origin: left center; }
+.hint-chip.auto.fresh { animation: strongChip 0.72s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+@keyframes chipIn { from { opacity: 0; transform: translateY(8px) scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes chipPop {
+  0% { opacity: 0; transform: translateX(-14px) scale(0.82); }
+  60% { opacity: 1; transform: translateX(2px) scale(1.07); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes strongChip {
+  0% { opacity: 0; transform: scale(0.55) rotate(-5deg); box-shadow: 0 0 0 rgba(255, 209, 102, 0); }
+  45% { opacity: 1; transform: scale(1.16) rotate(2deg); box-shadow: 0 0 28px rgba(255, 209, 102, 0.85), 0 0 48px rgba(53, 214, 255, 0.45); }
+  70% { transform: scale(0.97) rotate(-1deg); }
+  100% { transform: none; box-shadow: 0 0 12px rgba(255, 209, 102, 0.35); }
+}
+
+.slot.fresh { animation: slotPop 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.slot.filled.hit.fresh { box-shadow: 0 0 20px rgba(255, 209, 102, 0.38); }
+@keyframes slotPop {
+  0% { opacity: 0; transform: translateX(-16px) scale(0.9); background-color: rgba(255, 255, 255, 0.16); }
+  55% { opacity: 1; transform: translateX(3px) scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+.slot.filled.strong-pop { animation: strongSlot 0.95s cubic-bezier(0.2, 1.25, 0.4, 1) both; }
+@keyframes strongSlot {
+  0% { opacity: 0; transform: scale(0.7) rotate(-3deg); }
+  40% { opacity: 1; transform: scale(1.09) rotate(1.5deg); box-shadow: 0 0 26px rgba(255, 209, 102, 0.75), 0 0 44px rgba(53, 214, 255, 0.4); }
+  65% { transform: scale(0.98) rotate(-0.6deg); }
+  100% { transform: none; box-shadow: 0 0 14px rgba(255, 209, 102, 0.28); }
+}
+
+/* 판정 카드 팝 (일반 힌트 / AI 필살기) */
+.judge-card.pop-in { animation: cardPop 0.46s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+@keyframes cardPop {
+  0% { opacity: 0; transform: translateY(12px) scale(0.97); }
+  60% { opacity: 1; transform: translateY(-2px) scale(1.012); }
+  100% { opacity: 1; transform: none; }
+}
+.judge-card.strong-pop { animation: strongCard 0.95s cubic-bezier(0.2, 1.2, 0.4, 1) both; border-color: rgba(255, 209, 102, 0.85); }
+.judge-card.strong-pop::after {
+  content: ''; position: absolute; inset: 0; border-radius: 24px; pointer-events: none;
+  background: linear-gradient(120deg, transparent 20%, rgba(255, 209, 102, 0.35) 45%, rgba(53, 214, 255, 0.35) 55%, transparent 80%);
+  background-size: 220% 100%; animation: strongShine 1.2s ease-out both;
+}
+@keyframes strongCard {
+  0% { opacity: 0; transform: scale(0.88); box-shadow: 0 0 0 rgba(255, 209, 102, 0); }
+  45% { opacity: 1; transform: scale(1.025); box-shadow: 0 0 60px rgba(255, 209, 102, 0.55), 0 0 90px rgba(53, 214, 255, 0.3); }
+  100% { transform: none; box-shadow: 0 0 34px rgba(255, 209, 102, 0.3); }
+}
+@keyframes strongShine {
+  0% { background-position: 140% 0; opacity: 0.9; }
+  100% { background-position: -80% 0; opacity: 0; }
+}
+
+/* 연관도 원형 게이지 팝 & 95%+ 골드/시안 펄스 */
+.gauge-wrap.gauge-pop { animation: gaugePop 0.5s cubic-bezier(0.2, 1.35, 0.4, 1) both; }
+@keyframes gaugePop {
+  0% { opacity: 0.4; transform: scale(0.86); }
+  60% { opacity: 1; transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+.gauge-wrap.gauge-done .gauge-num { animation: numKick 0.42s cubic-bezier(0.2, 1.5, 0.4, 1); }
+@keyframes numKick { 0% { transform: scale(1); } 45% { transform: scale(1.16); } 100% { transform: scale(1); } }
+.gauge-num, .gauge-pct { display: inline-block; }
+.judge-card.hit-burst::after {
+  content: ''; position: absolute; inset: -2px; border-radius: 26px; pointer-events: none;
+  box-shadow: 0 0 0 0 rgba(255, 209, 102, 0.9), inset 0 0 40px rgba(53, 214, 255, 0.45);
+  animation: hitBurst 1s ease-out both;
+}
+@keyframes hitBurst {
+  0% { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0.95), inset 0 0 20px rgba(53, 214, 255, 0.55); opacity: 1; }
+  55% { box-shadow: 0 0 0 18px rgba(53, 214, 255, 0.28), inset 0 0 60px rgba(255, 209, 102, 0.4); opacity: 1; }
+  100% { box-shadow: 0 0 0 34px rgba(255, 209, 102, 0), inset 0 0 0 rgba(53, 214, 255, 0); opacity: 0.85; }
+}
+.judge-card[data-tier="hit"]:not(.pop-in):not(.strong-pop) { animation: hitGlow 1.5s ease-in-out infinite alternate; }
+.judge-card.pop-in[data-tier="hit"] { animation: cardPop 0.46s cubic-bezier(0.2, 1.2, 0.4, 1) both, hitGlow 1.5s ease-in-out 0.5s infinite alternate; }
+.judge-card.strong-pop[data-tier="hit"] { animation: strongCard 0.95s cubic-bezier(0.2, 1.2, 0.4, 1) both, hitGlow 1.5s ease-in-out 1s infinite alternate; }
+.judge-card[data-tier="hit"] .gauge-wrap.gauge-pop { animation: gaugePop 0.5s cubic-bezier(0.2, 1.35, 0.4, 1) both, hitPulse 1.1s ease-in-out 0.55s infinite; }
+.judge-card[data-tier="hit"] .gauge-num { animation: hitTextGlow 1.2s ease-in-out infinite alternate; }
+.judge-card[data-tier="hit"] .gauge-wrap.gauge-done .gauge-num { animation: numKick 0.42s cubic-bezier(0.2, 1.5, 0.4, 1), hitTextGlow 1.2s ease-in-out 0.42s infinite alternate; }
+@keyframes hitGlow {
+  0% { box-shadow: 0 0 0 1px rgba(255, 209, 102, 0.25), 0 0 34px rgba(255, 209, 102, 0.3), 0 0 20px rgba(53, 214, 255, 0.2); }
+  100% { box-shadow: 0 0 0 2px rgba(53, 214, 255, 0.55), 0 0 56px rgba(255, 209, 102, 0.55), 0 0 46px rgba(53, 214, 255, 0.42); }
+}
+@keyframes hitTextGlow {
+  0% { text-shadow: 0 0 16px rgba(255, 209, 102, 0.55), 0 0 4px rgba(53, 214, 255, 0.25); }
+  100% { text-shadow: 0 0 30px rgba(255, 209, 102, 0.95), 0 0 18px rgba(53, 214, 255, 0.75); }
+}
+.judge-card.strong-wait { border-color: rgba(255, 209, 102, 0.4); animation: strongWait 1.4s ease-in-out infinite alternate; }
+@keyframes strongWait {
+  0% { box-shadow: 0 0 0 rgba(255, 209, 102, 0); }
+  100% { box-shadow: 0 0 40px rgba(255, 209, 102, 0.28), 0 0 30px rgba(53, 214, 255, 0.2); }
+}
+
+/* AI 턴 상태 카드 */
+.action-card.ai-turn { border-color: rgba(167, 139, 250, 0.5); background: linear-gradient(160deg, rgba(124, 92, 255, 0.2), rgba(53, 214, 255, 0.08)); animation: cardPop 0.32s ease-out both; }
+.action-wait .spark { display: inline-block; font-size: 18px; animation: sparkSpin 1s ease-in-out infinite; }
+@keyframes sparkSpin { 0%, 100% { transform: scale(1) rotate(-8deg); opacity: 0.85; } 50% { transform: scale(1.25) rotate(8deg); opacity: 1; } }
+
+/* 정답/실패 결과 카드 & 턴 전환 */
+.result-card.fresh .result-emoji { animation: emojiBounce 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.result-card.fresh .result-title { animation: titlePop 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) 0.08s both; }
+.result-card.fresh .result-answer { animation: chipPop 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) 0.16s both; }
+.result-card.guessed.fresh { box-shadow: 0 0 50px rgba(52, 211, 153, 0.25); }
+.result-card.failed.fresh, .result-card.revealed.fresh { box-shadow: 0 0 44px rgba(255, 77, 141, 0.22); }
+@keyframes emojiBounce {
+  0% { transform: scale(0.3) rotate(-18deg); opacity: 0; }
+  55% { transform: scale(1.25) rotate(7deg); opacity: 1; }
+  75% { transform: scale(0.94) rotate(-3deg); }
+  100% { transform: none; }
+}
+@keyframes titlePop { 0% { opacity: 0; transform: translateY(10px) scale(0.94); } 100% { opacity: 1; transform: none; } }
+
+.target-card.turn-in { animation: turnSlide 0.55s cubic-bezier(0.2, 1.15, 0.35, 1) both; }
+@keyframes turnSlide {
+  0% { opacity: 0; transform: translateX(34px) scale(0.97); }
+  100% { opacity: 1; transform: none; }
+}
+.score-chip.turn-in { animation: chipGlowIn 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+@keyframes chipGlowIn {
+  0% { opacity: 0.4; transform: scale(0.86); }
+  55% { transform: scale(1.08); box-shadow: 0 0 22px rgba(255, 209, 102, 0.55); }
+  100% { transform: none; }
+}
+.go-chip.turn-in { animation: chipPop 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.guess-item.fresh { animation: guessIn 0.42s cubic-bezier(0.2, 1.25, 0.4, 1) both; }
+@keyframes guessIn {
+  0% { opacity: 0; transform: translateX(-14px) scale(0.94); }
+  60% { opacity: 1; transform: translateX(3px) scale(1.02); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* 최종 순위 등장 */
+.final-hero { animation: cardPop 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+.rank-item { animation: rankIn 0.46s cubic-bezier(0.2, 1.15, 0.4, 1) both; }
+.rank-item:nth-child(2) { animation-delay: 0.06s; }
+.rank-item:nth-child(3) { animation-delay: 0.12s; }
+.rank-item:nth-child(4) { animation-delay: 0.18s; }
+.rank-item:nth-child(5) { animation-delay: 0.24s; }
+.rank-item:nth-child(6) { animation-delay: 0.3s; }
+.rank-item:nth-child(7) { animation-delay: 0.36s; }
+.rank-item:nth-child(8) { animation-delay: 0.42s; }
+@keyframes rankIn {
+  0% { opacity: 0; transform: translateY(14px) scale(0.97); }
+  100% { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint-chip.fresh, .hint-chip.auto.fresh, .slot.fresh, .slot.filled.strong-pop, .judge-card.pop-in, .judge-card.strong-pop,
+  .gauge-wrap.gauge-pop, .judge-card.hit-burst::after, .judge-card[data-tier="hit"], .result-card.fresh *, .target-card.turn-in,
+  .score-chip.turn-in, .go-chip.turn-in, .guess-item.fresh, .final-hero, .rank-item { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; }
+}
 
 /* ═══════════════ 반응형 ═══════════════ */
 @media (max-width: 980px) {
