@@ -101,10 +101,10 @@
       title: '📖 95% 연관단어 — 게임 규칙',
       body: `
         <p><b>정답을 말하지 말고, 95%를 향해 힌트를 쌓아라!</b> 2~6명이 각자 비밀 단어를 하나씩 정하고, 돌아가며 출제자가 됩니다.</p>
-        <h4>1. 비밀 단어 정하기 — 🎲 랜덤 주제 + 단어 5개 중 택1</h4>
+        <h4>1. 비밀 단어 정하기 — 🎲 랜덤 단어 5개 중 택1</h4>
         <ul>
-          <li>각 참가자(AI 포함)에게 <b>랜덤 주제</b>(자연/기후, 음식/디저트, 학교/일상, 감정/관계, 동물/생물, 직업/취미, 게임/판타지, 과학/우주, 스포츠/운동, 명절/문화)와 <b>2글자 이상 랜덤 단어 5개</b>가 제시됩니다.</li>
-          <li>그중 <b>1개를 클릭·선택</b>해서 나의 비밀 단어로 확정! 맘에 안 들면 <b>다시 뽑기</b>로 새 주제·단어 5개를 받을 수 있어요.</li>
+          <li>각 참가자(AI 포함)에게 <b>서로 전혀 연관 없는 다양한 분야의 랜덤 단어 5개</b>(모두 <b>2글자 이상</b> 한글)가 제시됩니다. (예: 사과 · 소나기 · 운동화 · 피아노 · 지하철)</li>
+          <li>그중 <b>1개를 클릭·선택</b>해서 나의 비밀 단어로 확정! 맘에 안 들면 <b>다시 뽑기</b>로 새 단어 5개를 받을 수 있어요.</li>
           <li><span class="hl">1글자 단어는 금지!</span> 다른 사람에게는 내 단어가 보이지 않아요(공개 화면에는 <b>○○</b> 마스킹).</li>
         </ul>
         <h4>2. 출제자 턴 · 힌트 · 95% 기준</h4>
@@ -759,13 +759,13 @@
         <div>
           <span class="hero-eyebrow">🧠 친구들과 두뇌 서바이벌 · 2~6인</span>
           <h1><span class="pct-title">95%</span> <span class="grad">연관단어</span></h1>
-          <p class="hero-sub">정답은 금지! 출제자의 힌트가 <b>AI 판정 95%</b>에 닿는 순간, 모두가 추리를 시작합니다.<br>🎲 랜덤 주제 + 단어 5개 중 하나를 골라 비밀 단어를 정하고, <b>95% 돌파</b>면 순서대로 맞히기 도전!</p>
+          <p class="hero-sub">정답은 금지! 출제자의 힌트가 <b>AI 판정 95%</b>에 닿는 순간, 모두가 추리를 시작합니다.<br>🎲 서로 무관한 랜덤 단어 5개 중 하나를 골라 비밀 단어를 정하고, <b>95% 돌파</b>면 순서대로 맞히기 도전!</p>
           <div class="hero-cta">
             <button class="btn btn-lg" id="homeAi" type="button">🤖 AI 대결 바로 시작</button>
             <button class="btn btn-soft btn-lg" id="homeOnline" type="button">🌐 온라인 친구 방</button>
           </div>
           <div class="hero-bullets">
-            <span class="pill-tag">🎲 랜덤 주제 · 단어 5개 택1</span>
+            <span class="pill-tag">🎲 랜덤 단어 5개 택1</span>
             <span class="pill-tag">🎯 95% 이상 즉시 맞히기</span>
             <span class="pill-tag">💡 라운드당 힌트 6개</span>
             <span class="pill-tag">🤖 6개 실패 → AI 필살기 힌트</span>
@@ -794,7 +794,7 @@
 
       <div class="section-title" id="howItWorks"><h2>🎮 이렇게 즐겨요</h2><button class="link-btn" id="howBtn" type="button">전체 규칙 보기</button></div>
       <section class="steps-grid">
-        <div class="step-card"><span class="step-no">1</span><h4>랜덤 주제 · 단어 5개 중 택1</h4><p>참가자마다 <b>랜덤 주제</b>와 <b>2글자 이상 단어 5개</b>가 제시돼요. 그중 <b>1개를 선택</b>해 비밀 단어로 확정! 다른 사람에게는 <b>○○</b>로 가려져요.</p></div>
+        <div class="step-card"><span class="step-no">1</span><h4>랜덤 단어 5개 중 택1</h4><p>서로 전혀 연관 없는 <b>다양한 분야의 단어 5개</b>(2글자 이상)가 제시돼요. 그중 <b>1개를 선택</b>해 비밀 단어로 확정! 다른 사람에게는 <b>○○</b>로 가려져요.</p></div>
         <div class="step-card"><span class="step-no">2</span><h4>힌트 & AI 95% 판정</h4><p>A→B→C→D 순서로 출제자! 연관 힌트를 넣으면 AI가 <b>0~100%</b> 판정. <b>95% 이상</b>이면 힌트 종료 → 맞히기 전환. 아니면 최대 <b>6개</b>까지.</p></div>
         <div class="step-card"><span class="step-no">3</span><h4>6개 실패? AI 필살기</h4><p>힌트 6개가 모두 95% 미만이면 <b>AI가 95% 이상 핵심 힌트 1개를 무조건 자동 제공!</b> 그리고 모두 맞히기 단계로.</p></div>
         <div class="step-card"><span class="step-no">4</span><h4>1인 1회 추측 · 최대 3R</h4><p>순서대로 <b>1인 1번씩</b> 정답 도전! 먼저 맞히면 <b>+100점</b> & 바로 다음 사람 턴. 아무도 못 맞히면 출제자 <b>+100점</b> & 같은 단어로 최대 3라운드, 다 못 맞히면 정답 공개 후 다음 사람!</p></div>
@@ -837,21 +837,21 @@
     lsSet('whg.ai', JSON.stringify({ n: setup.n, difficulty: setup.difficulty, laps: setup.laps }));
   }
 
-  /* 랜덤 주제 + 단어 5개 선택 UI (AI 세팅 · 온라인 로비 공용) */
+  /* 랜덤 단어 5개 선택 UI (AI 세팅 · 온라인 로비 공용) */
   function choicesHTML(choices, selected, opts) {
     opts = opts || {};
     if (!choices) {
-      return `<div class="topic-card empty"><div class="judging-row"><span class="spinner"></span><span>랜덤 주제와 단어 5개를 뽑는 중…</span></div></div>`;
+      return `<div class="topic-card empty"><div class="judging-row"><span class="spinner"></span><span>랜덤 단어 5개를 뽑는 중…</span></div></div>`;
     }
-    var optsHtml = (choices.options || []).map(function (w) {
+    var optsHtml = (choices.options || []).map(function (w, i) {
       var on = w === selected;
-      return `<button type="button" class="word-option${on ? ' on' : ''}" data-word="${esc(w)}" ${opts.disabled ? 'disabled' : ''}><span>${esc(w)}</span>${on ? '<span class="wo-check">✓</span>' : ''}</button>`;
+      var label = choices.labels && choices.labels[i] ? choices.labels[i] : '';
+      return `<button type="button" class="word-option${on ? ' on' : ''}" data-word="${esc(w)}" ${opts.disabled ? 'disabled' : ''}><span class="wo-word">${esc(w)}</span>${label ? '<span class="wo-cat">' + esc(label) + '</span>' : ''}${on ? '<span class="wo-check">✓</span>' : ''}</button>`;
     }).join('');
     return `<div class="topic-card">
       <div class="topic-head">
-        <span class="topic-label">🎲 랜덤 주제</span>
-        <span class="topic-chip">${esc(choices.emoji || '🎲')} ${esc(choices.topic || '')}</span>
-        <span class="topic-sub">이 주제의 단어 5개 중 <b>1개</b>를 클릭해 선택!</span>
+        <span class="topic-label">🎲 랜덤 단어 5개</span>
+        <span class="topic-sub">서로 전혀 연관 없는 다양한 분야의 단어 5개! 그중 <b>1개를 클릭</b>해 나의 비밀 단어로 확정하세요.</span>
       </div>
       <div class="word-options">${optsHtml}</div>
     </div>`;
@@ -915,15 +915,15 @@
             ${aiSeatPreviewHTML(2)}
           </div>
           <div class="form-block">
-            <div class="form-label">내 비밀 단어 — 🎲 랜덤 주제 · 단어 5개 중 택1 <small>2글자 이상 한글 · 1글자 금지</small></div>
+            <div class="form-label">내 비밀 단어 — 🎲 랜덤 단어 5개 중 택1 <small>2글자 이상 한글 · 1글자 금지</small></div>
             ${choicesHTML(setup.choices, setup.selected, { disabled: false })}
             <div class="field-msg ${setup.selected ? 'ok' : ''}" id="wordMsg">${setup.selected ? '✅ “' + esc(setup.selected) + '” 선택됨 — 시작 버튼을 누르거나 다른 단어를 골라 보세요.' : '단어 5개 중 하나를 클릭해 선택하세요. 맘에 안 들면 🎲 다시 뽑기!'}</div>
             <div class="field-row" style="margin-top:10px">
-              <button class="btn btn-soft" id="aiReroll" type="button">🎲 다른 주제·단어 뽑기</button>
+              <button class="btn btn-soft" id="aiReroll" type="button">🎲 다른 단어 5개 뽑기</button>
               <button class="btn" id="wordStart" type="button" ${setup.selected ? '' : 'disabled'}>${setup.selected ? '“' + esc(setup.selected) + '”로 확정하고 시작 →' : '단어를 먼저 선택해 주세요'}</button>
             </div>
           </div>
-          <div class="note-box">💡 AI 친구들도 각자 랜덤 주제 + 단어 5개 중 하나를 골라 비밀 단어를 정해요. 내 차례(A)가 끝나면 B → C → … 순서로 출제자가 바뀌고, 내 단어는 내가 출제자일 때 힌트로 설명해야 해요!</div>
+          <div class="note-box">💡 AI 친구들도 각자 서로 무관한 랜덤 단어 5개 중 하나를 골라 비밀 단어를 정해요. 내 차례(A)가 끝나면 B → C → … 순서로 출제자가 바뀌고, 내 단어는 내가 출제자일 때 힌트로 설명해야 해요!</div>
           <div class="field-row" style="margin-top:16px">
             <button class="btn btn-soft" id="aiPrev" type="button">← 설정으로</button>
           </div>
@@ -1052,7 +1052,7 @@
     var players = [{ id: 'me', name: setup.nick || '플레이어', isAI: false }];
     var words = {}; words['me'] = myWord;
     var used = [myWord];
-    // AI 참가자들도 각자 '랜덤 주제 + 단어 5개 중 택1' 방식으로 비밀 단어를 고른다
+    // AI 참가자들도 각자 '서로 무관한 랜덤 단어 5개 중 택1' 방식으로 비밀 단어를 고른다
     for (var i = 1; i < setup.n; i++) {
       var pick = AI.aiChooseWord(used);
       var w = pick && pick.word ? pick.word : AI.randomAiWord(used);

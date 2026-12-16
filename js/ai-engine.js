@@ -58,7 +58,8 @@
     { id: 'color', label: '색깔', score: 72, words: ['빨강', '주황', '노랑', '초록', '파랑', '남색', '보라', '분홍', '검정', '하양', '색깔'] },
     { id: 'season', label: '계절·명절', score: 70, words: ['봄', '여름', '가을', '겨울', '계절', '새해', '크리스마스', '설날', '추석', '명절', '생일'] },
     { id: 'science', label: '과학', score: 66, words: ['원자', '분자', '중력', '전기', '자석', '빛', '소리', '열', '온도', '에너지', '물리', '화학', '생물', '실험'] },
-    { id: 'flower', label: '식물·꽃', score: 70, words: ['장미', '해바라기', '튤립', '벚꽃', '연꽃', '민들레', '코스모스', '국화', '백합', '선인장'] }
+    { id: 'flower', label: '식물·꽃', score: 70, words: ['장미', '해바라기', '튤립', '벚꽃', '연꽃', '민들레', '코스모스', '국화', '백합', '선인장'] },
+    { id: 'living', label: '생활용품', score: 66, words: ['운동화', '신발', '양말', '안경', '지갑', '열쇠', '베개', '이불', '수건', '비누', '치약', '칫솔', '우체국'] }
   ];
 
   /* 직접 연관(강한 연상/동의어/다의어) — 0~100 정수. 대칭으로 등록된다. */
@@ -256,7 +257,21 @@
     '마이크': { '노래': 86, '노래방': 90, '음성': 82, '스피커': 86, '방송': 80, '목소리': 84, '무대': 80, '마이크로폰': 92, '음향': 84 },
     '무대': { '공연': 88, '조명': 84, '배우': 82, '가수': 82, '콘서트': 84, '커튼': 80, '공연장': 86, '무대위': 86, '무대인사': 84 },
     '파티': { '축하': 86, '케이크': 84, '풍선': 86, '음악': 80, '친구': 76, '초대': 84, '생일': 88, '선물': 82, '파티룸': 88, '댄스': 78 },
-    '풍선': { '공기': 76, '바람': 80, '터지다': 86, '고무': 82, '파티': 86, '빨간풍선': 82, '풍선껌': 84, '부풀다': 84, '헬륨': 84, '하늘': 76 }
+    '풍선': { '공기': 76, '바람': 80, '터지다': 86, '고무': 82, '파티': 86, '빨간풍선': 82, '풍선껌': 84, '부풀다': 84, '헬륨': 84, '하늘': 76 },
+    /* ── 생활용품 (다양한 분야 랜덤 단어 보강) ── */
+    '운동화': { '신발': 96, '스니커즈': 95, '러닝화': 95, '등산화': 90, '축구화': 88, '농구화': 86, '조깅': 86, '달리기': 86, '운동': 84, '양말': 82, '새신발': 84, '발': 76, '끈': 74, '깔창': 84 },
+    '신발': { '운동화': 96, '등산화': 92, '구두': 92, '슬리퍼': 90, '샌들': 90, '부츠': 90, '양말': 84, '발': 82, '신다': 86, '구두약': 86, '신발장': 88, '신발끈': 88, '발냄새': 80 },
+    '양말': { '신발': 84, '운동화': 82, '스타킹': 90, '발': 78, '속옷': 86, '구멍': 76, '커플양말': 86, '세탁': 70, '양말목': 80, '발목': 74 },
+    '안경': { '시력': 92, '근시': 90, '렌즈': 88, '콘택트렌즈': 86, '안과': 88, '돋보기': 86, '눈': 78, '안경테': 90, '안경집': 86, '선글라스': 88, '테': 76 },
+    '지갑': { '돈': 88, '카드': 84, '신분증': 88, '동전': 82, '가죽': 84, '주머니': 82, '분실': 80, '지폐': 84, '명함': 78, '동전지갑': 86 },
+    '열쇠': { '자물쇠': 90, '잠금': 88, '문': 86, '키': 86, '현관': 84, '차키': 84, '열쇠고리': 90, '분실': 78, '마스터키': 84, '금고': 80 },
+    '베개': { '침대': 90, '이불': 90, '잠': 90, '쿠션': 88, '베갯잇': 88, '솜': 82, '목': 74, '꿈': 74, '베개싸움': 88, '숙면': 84 },
+    '이불': { '침대': 90, '베개': 90, '담요': 90, '잠': 88, '포근': 82, '겨울': 80, '솜': 80, '빨래': 74, '이불빨래': 86, '이불밖은위험해': 84 },
+    '수건': { '목욕': 88, '샤워': 88, '비누': 84, '타월': 92, '물': 80, '빨래': 80, '화장실': 78, '땀': 78, '수건돌리기': 88 },
+    '비누': { '거품': 88, '씻다': 88, '목욕': 86, '샴푸': 86, '비누방울': 88, '향': 80, '손': 78, '화장실': 76, '세수': 86 },
+    '치약': { '칫솔': 92, '양치': 92, '치과': 86, '민트': 80, '거품': 78, '이': 76, '입': 74, '양치질': 90, '충치': 86 },
+    '칫솔': { '치약': 92, '양치': 92, '칫솔질': 90, '치과': 82, '욕실': 80, '이': 76, '거울': 70, '칫솔모': 88 },
+    '우체국': { '편지': 90, '우표': 90, '소포': 88, '택배': 86, '집배원': 90, '우체통': 88, '봉투': 82, '엽서': 86, '등기': 84 }
   };
 
   /* ── 랜덤 주제별 단어 은행 (모두 2글자 이상, 내장 연상 사전과 매칭) ──
@@ -274,30 +289,102 @@
     { id: 'culture', name: '명절/문화', emoji: '🎊', words: ['설날', '추석', '크리스마스', '윷놀이', '연날리기', '연', '달', '명절', '생일', '케이크', '선물', '편지', '파티', '마이크', '노래방', '무대', '영화', '음악', '춤', '그림', '사진', '책', '봄', '여름', '가을', '겨울', '무지개', '소나기', '보름달', '송편', '떡국', '세배', '한가위'] }
   ];
 
-  function topicChoices(excludeWords, rng) {
-    var ex = new Set((excludeWords || []).map(normHangul));
-    var usable = [];
-    TOPICS.forEach(function (t) {
-      var pool = t.words.filter(function (w) { return w.length >= 2 && !ex.has(w) && relationsOf(w).length >= 4; });
-      if (pool.length >= 5) usable.push({ topic: t, pool: pool });
+  /* 분야별 버킷: 같은 분야에서 5개를 주지 않고, 서로 전혀 연관 없는
+     다양한 분야의 단어 5개를 하나씩 뽑기 위한 재료. (모두 2글자 이상, 연상 사전 풍부) */
+  var _buckets = null;
+  /* 선택용 큰 분야 묶음: 비슷한 그룹(예: 반려동물·야생동물)은 하나로 묶어
+     한 번의 후보 5개에 같은 큰 분야가 두 번 나오지 않게 한다. */
+  var BUCKET_MERGE = {
+    kfood: ['krfood', '한식·분식'], junkfood: ['krfood', '한식·분식'],
+    flower: ['plant', '자연·식물'], nature: ['plant', '자연·식물'],
+    sky: ['space', '우주·과학'], science: ['space', '우주·과학'],
+    furniture: ['home-all', '집·가구'], home: ['home-all', '집·가구'],
+    pet: ['animal-all', '동물·생물'], wild: ['animal-all', '동물·생물'], farm: ['animal-all', '동물·생물'],
+    bird: ['animal-all', '동물·생물'], sea: ['animal-all', '동물·생물'], insect: ['animal-all', '동물·생물'],
+    sweet: ['dessert', '디저트·간식'], veggie: ['veggie', '채소'], fruit: ['fruit', '과일'],
+    drink: ['drink', '음료'], weather: ['weather', '날씨'], device: ['device', '전자기기'],
+    transport: ['transport', '탈것'], place: ['place', '장소'], sport: ['sport', '스포츠·운동'],
+    art: ['art', '예술·취미'], play: ['play', '놀이·게임'], abstract: ['abstract', '추상 개념'], color: ['color', '색깔'],
+    season: ['season', '계절·명절'], emotion: ['emotion', '감정'], family: ['family', '가족·관계'],
+    job: ['job', '직업'], school: ['school', '학교·공부'], living: ['living', '생활용품']
+  };
+  function getBuckets() {
+    if (_buckets) return _buckets;
+    var map = {};
+    GROUPS.forEach(function (g) {
+      var mg = BUCKET_MERGE[g.id] || [g.id, g.label];
+      var bid = mg[0], blabel = mg[1];
+      if (!map[bid]) map[bid] = { id: bid, label: blabel, words: [] };
+      g.words.forEach(function (w) {
+        if (w.length >= 2 && relationsOf(w).length >= 4 && map[bid].words.indexOf(w) < 0) map[bid].words.push(w);
+      });
     });
-    if (!usable.length) usable = [{ topic: TOPICS[0], pool: TOPICS[0].words.slice() }];
-    var pick = usable[Math.floor(Math.random() * usable.length)];
-    var pool = pick.pool.slice();
-    // 셔플 후 5개
-    for (var i = pool.length - 1; i > 0; i--) {
+    var buckets = Object.keys(map).map(function (k) { return map[k]; }).filter(function (b) { return b.words.length > 0; });
+    // 어떤 분야 그룹에도 속하지 않는 단어들은 각각 별도 버킷으로 (예: 연줄, 우정, 연날리기 …)
+    var inGroup = CAT_OF;
+    ALL_WORDS.forEach(function (w) {
+      if (w.length >= 2 && !inGroup.has(w) && relationsOf(w).length >= 4) buckets.push({ id: 'misc:' + w, label: '', words: [w] });
+    });
+    _buckets = buckets;
+    return buckets;
+  }
+  function shuffleArr(a) {
+    for (var i = a.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1));
-      var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+      var t = a[i]; a[i] = a[j]; a[j] = t;
     }
-    var options = pool.slice(0, Math.min(5, pool.length));
-    return { topicId: pick.topic.id, topic: pick.topic.name, emoji: pick.topic.emoji, options: options };
+    return a;
   }
 
-  /* AI 참가자용: 랜덤 주제 + 5개 중 하나를 스스로 고른다 */
+  /* 랜덤 단어 5개 — 서로 다른 분야에서 1개씩, 서로 전혀 연관 없는 단어들로 구성
+     예: 사과 · 소나기 · 운동화 · 피아노 · 지하철 */
+  function topicChoices(excludeWords) {
+    var ex = new Set((excludeWords || []).map(normHangul));
+    var buckets = getBuckets();
+    var eligible = [];
+    buckets.forEach(function (b) {
+      var pool = b.words.filter(function (w) { return !ex.has(w); });
+      if (pool.length) eligible.push({ id: b.id, label: b.label, pool: pool });
+    });
+    shuffleArr(eligible);
+    var picked = [], pickedWords = [];
+    for (var i = 0; i < eligible.length && picked.length < 5; i++) {
+      var b = eligible[i];
+      var pool = shuffleArr(b.pool.slice());
+      var chosen = null;
+      for (var j = 0; j < pool.length; j++) {
+        var w = pool[j];
+        if (ex.has(w) || pickedWords.indexOf(w) >= 0) continue;
+        // 이미 뽑힌 단어와 연상 사전에서 강하게 엮이면(60% 이상) 건너뛰기
+        var conflict = pickedWords.some(function (pw) { var rel = relationInfo(w, pw); return rel && rel.score >= 60; });
+        if (conflict) continue;
+        chosen = w; break;
+      }
+      if (chosen) {
+        picked.push({ word: chosen, label: (b.label && b.label !== '기타') ? b.label : '' });
+        pickedWords.push(chosen);
+      }
+    }
+    // 희박한 경우를 대비한 안전장치: 남은 2글자 이상 단어로 5개를 채운다
+    if (picked.length < 5) {
+      var rest = [];
+      buckets.forEach(function (b) { b.words.forEach(function (w) { if (!ex.has(w) && pickedWords.indexOf(w) < 0 && rest.indexOf(w) < 0) rest.push(w); }); });
+      shuffleArr(rest);
+      for (var k = 0; k < rest.length && picked.length < 5; k++) { picked.push({ word: rest[k], label: '' }); pickedWords.push(rest[k]); }
+    }
+    shuffleArr(picked);
+    return {
+      topicId: 'mixed', topic: '다양한 분야', emoji: '🎲',
+      options: picked.map(function (p) { return p.word; }),
+      labels: picked.map(function (p) { return p.label; })
+    };
+  }
+
+  /* AI 참가자용: 서로 무관한 랜덤 단어 5개 중 하나를 스스로 고른다 */
   function aiChooseWord(excludeWords) {
     var c = topicChoices(excludeWords);
-    var word = c.options[Math.floor(Math.random() * c.options.length)];
-    return { topicId: c.topicId, topic: c.topic, emoji: c.emoji, options: c.options, word: word };
+    var idx = Math.floor(Math.random() * c.options.length);
+    return { topicId: c.topicId, topic: c.topic, emoji: c.emoji, options: c.options, labels: c.labels || [], word: c.options[idx], index: idx };
   }
 
   /* AI 플레이어들이 비밀 단어로 고르는 풀 (모두 2글자 이상 + 연상 사전 풍부) */

@@ -24,7 +24,7 @@
     hostId: '',
     state: null, lastRev: -1,
     myWord: '',
-    myChoices: null,     // 게스트: 내 랜덤 주제 + 단어 5개
+    myChoices: null,     // 게스트: 내 랜덤 단어 5개 후보
     selected: '',        // 로비에서 클릭해 선택한 후보 단어
     pending: { hint: false, guess: false, word: false, next: false },
     pendingTimers: {},
@@ -369,7 +369,7 @@
       existing.name = name; existing.connected = true; existing.lastSeen = Date.now();
       sendOut(pid, { t: 'welcome', pid: pid, code: net.code, rejoin: true });
       if (existing.word) sendOut(pid, { t: 'word', word: existing.word });
-      if (existing.choices) sendOut(pid, { t: 'choices', topic: existing.choices.topic, emoji: existing.choices.emoji, options: existing.choices.options });
+      if (existing.choices) sendOut(pid, { t: 'choices', topic: existing.choices.topic, emoji: existing.choices.emoji, options: existing.choices.options, labels: existing.choices.labels || [] });
       pushHostState(); hostMetaPatch();
       return;
     }
@@ -382,7 +382,7 @@
     pushHostState(); hostMetaPatch();
   }
 
-  /* 참가자에게 랜덤 주제 + 단어 5개를 배정 (다른 참가자의 단어·후보와 겹치지 않게) */
+  /* 참가자에게 서로 무관한 랜덤 단어 5개를 배정 (다른 참가자의 단어·후보와 겹치지 않게) */
   function assignChoices(p) {
     var h = net.host; if (!h || !p) return null;
     var exclude = [];
@@ -394,7 +394,7 @@
     var c = AI.topicChoices(exclude);
     p.choices = c;
     if (p.id === h.selfId) net.myChoices = c;
-    else sendOut(p.id, { t: 'choices', topic: c.topic, emoji: c.emoji, options: c.options });
+    else sendOut(p.id, { t: 'choices', topic: c.topic, emoji: c.emoji, options: c.options, labels: c.labels || [] });
     return c;
   }
   function hostOnReroll(pid) {
@@ -609,7 +609,7 @@
       net.myWord = msg.word || '';
       if (net.screen === 'lobby') renderLobbyScreen();
     } else if (msg.t === 'choices') {
-      net.myChoices = { topic: msg.topic, emoji: msg.emoji, options: msg.options || [] };
+      net.myChoices = { topic: msg.topic, emoji: msg.emoji, options: msg.options || [], labels: msg.labels || [] };
       net.selected = '';
       if (net.screen === 'lobby') renderLobbyScreen();
     } else if (msg.t === 'wordAck') {
@@ -746,7 +746,7 @@
     clearAllPending();
     net.pending = { hint: false, guess: false, word: false, next: false };
     pushHostState();
-    // 새 판: 모두에게 새 랜던 주제 + 단어 5개를 다시 배정
+    // 새 판: 모두에게 서로 무관한 랜덤 단어 5개를 다시 배정
     h.players.forEach(function (p) { assignChoices(p); });
     hostMetaPatch({ status: 'room' });
     UI.Sfx.click();
@@ -931,11 +931,11 @@
     var wordBox;
     if (myWord) {
       wordBox = `<div class="big-word-ok">🔒 내 비밀 단어: <b>${esc(myWord)}</b> <span class="muted" style="font-weight:600;font-size:12.5px">— 나만 볼 수 있어요</span>
-          <button class="link-btn" id="lobbyReroll" type="button" style="margin-left:auto">🎲 다른 주제·단어 뽑기</button></div>`;
+          <button class="link-btn" id="lobbyReroll" type="button" style="margin-left:auto">🎲 다른 단어 5개 뽑기</button></div>`;
     } else {
       var dis = net.pending.word;
       wordBox = `${UI.choicesHTML(myChoices, net.selected, { disabled: dis })}
-        <div class="field-msg ${net.selected ? 'ok' : ''}" id="lobbyWordMsg">${net.selected ? '✅ “' + esc(net.selected) + '” 선택됨 — ‘이 단어로 확정’을 눌러 주세요.' : (myChoices ? '단어 5개 중 하나를 클릭해 선택하세요. 맘에 안 들면 🎲 다시 뽑기!' : '방장이 주제와 단어 5개를 뽑고 있어요…')}</div>
+        <div class="field-msg ${net.selected ? 'ok' : ''}" id="lobbyWordMsg">${net.selected ? '✅ “' + esc(net.selected) + '” 선택됨 — ‘이 단어로 확정’을 눌러 주세요.' : (myChoices ? '서로 무관한 단어 5개 중 하나를 클릭해 선택하세요. 맘에 안 들면 🎲 다시 뽑기!' : '방장이 랜덤 단어 5개를 뽑고 있어요…')}</div>
         <div class="field-row" style="margin-top:10px">
           <button class="btn btn-soft" id="lobbyReroll" type="button">🎲 다시 뽑기</button>
           <button class="btn" id="lobbyConfirm" type="button" ${(net.selected && !dis) ? '' : 'disabled'}>${dis ? '확인 중…' : (net.selected ? '“' + esc(net.selected) + '”로 확정' : '단어를 먼저 선택해 주세요')}</button>
@@ -974,7 +974,7 @@
               <div class="form-label">참가자 <small>${players.length} / ${MAX_PLAYERS}명 · 좌석 순서대로 출제자</small></div>
               <div class="lobby-list">${slots}</div>
               <div class="form-block" style="margin-top:18px">
-                <div class="form-label">내 비밀 단어 — 🎲 랜덤 주제 · 단어 5개 중 택1 <small>2글자 이상 한글 · 1글자 금지</small></div>
+                <div class="form-label">내 비밀 단어 — 🎲 랜덤 단어 5개 중 택1 <small>2글자 이상 한글 · 1글자 금지</small></div>
                 ${wordBox}
               </div>
               ${isHost ? hostBox : '<div style="margin-top:16px"><button class="btn btn-soft btn-block" id="lobbyLeave2" type="button">🚪 방 나가기</button></div>'}
@@ -982,7 +982,7 @@
             <div>
               <div class="side-card">
                 <h4>📌 방 규칙</h4>
-                <p class="side-tip" style="margin-top:0">· 2~6명 · 각자 <b>랜덤 주제 + 단어 5개 중 1개</b> 선택<br>· 힌트 <b>95% 이상</b>이면 즉시 맞히기!<br>· 라운드당 힌트 <b>최대 6개</b> · 6개 모두 95% 미만이면 <b>AI가 95%+ 힌트 자동 제공</b><br>· 맞히기 <b>순서대로 1인 1회</b> · 먼저 맞히면 <b>+100점</b> & 다음 사람 턴<br>· 아무도 못 맞히면 출제자 <b>+100점</b> · 최대 <b>3라운드</b><br>· 전원 ${st.laps || 1}바퀴 후 최종 순위 발표!</p>
+                <p class="side-tip" style="margin-top:0">· 2~6명 · 각자 <b>서로 무관한 랜덤 단어 5개 중 1개</b> 선택<br>· 힌트 <b>95% 이상</b>이면 즉시 맞히기!<br>· 라운드당 힌트 <b>최대 6개</b> · 6개 모두 95% 미만이면 <b>AI가 95%+ 힌트 자동 제공</b><br>· 맞히기 <b>순서대로 1인 1회</b> · 먼저 맞히면 <b>+100점</b> & 다음 사람 턴<br>· 아무도 못 맞히면 출제자 <b>+100점</b> · 최대 <b>3라운드</b><br>· 전원 ${st.laps || 1}바퀴 후 최종 순위 발표!</p>
               </div>
               ${isHost ? '<div class="side-card" style="margin-top:12px"><h4>👑 방장 팁</h4><p class="side-tip" style="margin-top:0">· 비밀 단어는 <b>/state에 마스킹(○○)</b>으로만 공개되고, 각 참가자 본인에게만 보여요.<br>· 방을 닫고 나가면 방 코드가 사라져요.</p></div>' : ''}
             </div>
@@ -1055,7 +1055,7 @@
       }
     });
 
-    // 랜덤 주제 + 단어 5개 선택 UI (본인 검증은 방장이 다시 한번 확인)
+    // 랜덤 단어 5개 선택 UI (본인 검증은 방장이 다시 한번 확인)
     s.querySelectorAll('.word-option').forEach(function (b) {
       b.addEventListener('click', function () {
         if (net.pending.word) return;

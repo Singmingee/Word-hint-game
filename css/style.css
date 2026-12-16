@@ -502,14 +502,18 @@ button { cursor: pointer; }
 .topic-head { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-bottom: 12px; }
 .topic-label { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; color: var(--ink-3); }
 .topic-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; font-size: 16px; font-weight: 900; color: #2a091c; background: linear-gradient(135deg, #ffd166, #ff9f43); box-shadow: 0 6px 18px rgba(255, 170, 70, 0.3); }
+.topic-label { display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 999px; background: rgba(255, 209, 102, 0.16); border: 1px solid rgba(255, 209, 102, 0.45); color: var(--gold); font-size: 13px; }
 .topic-sub { font-size: 12.5px; color: var(--ink-2); }
 .topic-sub b { color: #fff; }
 .word-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 9px; }
-.word-option { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 14px 10px; border-radius: 14px; border: 1.5px solid var(--line-2); background: rgba(4, 7, 24, 0.55); color: #fff; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; transition: 0.16s; }
+.word-option { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 13px 10px 11px; border-radius: 14px; border: 1.5px solid var(--line-2); background: rgba(4, 7, 24, 0.55); color: #fff; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; transition: 0.16s; }
+.word-option .wo-word { font-size: 18px; font-weight: 800; }
+.word-option .wo-cat { font-size: 11px; font-weight: 600; color: var(--ink-3); letter-spacing: 0; }
+.word-option.on .wo-cat { color: #ffe3b0; }
 .word-option:hover:not(:disabled) { border-color: rgba(255, 209, 102, 0.7); transform: translateY(-2px); background: rgba(255, 255, 255, 0.08); }
 .word-option.on { border-color: var(--gold); background: linear-gradient(135deg, rgba(255, 77, 141, 0.28), rgba(255, 209, 102, 0.24)); box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.18), 0 8px 22px rgba(255, 120, 90, 0.25); color: var(--gold); }
 .word-option:disabled { opacity: 0.55; cursor: not-allowed; }
-.word-option .wo-check { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; background: var(--gold); color: #2a091c; }
+.word-option .wo-check { position: absolute; top: -8px; right: -8px; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; background: var(--gold); color: #2a091c; box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
 
 /* 맞히기 동시 제출 */
 .guess-timer { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: rgba(255, 255, 255, 0.09); border: 1px solid var(--line-2); color: #dbe2ff; font-variant-numeric: tabular-nums; white-space: nowrap; }
