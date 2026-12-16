@@ -259,6 +259,47 @@
     '풍선': { '공기': 76, '바람': 80, '터지다': 86, '고무': 82, '파티': 86, '빨간풍선': 82, '풍선껌': 84, '부풀다': 84, '헬륨': 84, '하늘': 76 }
   };
 
+  /* ── 랜덤 주제별 단어 은행 (모두 2글자 이상, 내장 연상 사전과 매칭) ──
+     비밀 단어는 자유 입력 대신 '랜덤 주제 + 랜덤 단어 5개 중 택1' 방식으로 정한다. */
+  var TOPICS = [
+    { id: 'nature', name: '자연/기후', emoji: '🌦️', words: ['바람', '하늘', '구름', '비', '눈', '무지개', '태양', '별', '달', '해', '우산', '소나기', '천둥', '번개', '강', '산', '바다', '나무', '꽃', '숲', '불', '물', '얼음', '무서움', '연날리기', '태풍', '안개', '장마', '폭풍', '호수'] },
+    { id: 'food', name: '음식/디저트', emoji: '🍰', words: ['김치', '떡볶이', '라면', '치킨', '피자', '커피', '초콜릿', '꿀', '과일', '빵', '케이크', '사과', '바나나', '딸기', '수박', '포도', '사탕', '아이스크림', '만두', '김밥', '비빔밥', '삼겹살', '국수', '냉면', '불고기', '쿠키', '도넛', '귤', '복숭아', '초밥', '짜장면', '햄버거', '양념치킨', '아메리카노', '라떼', '배추', '마늘', '고추'] },
+    { id: 'daily', name: '학교/일상', emoji: '🏫', words: ['학교', '교실', '도서관', '책', '시험', '숙제', '시계', '컴퓨터', '휴대폰', '영화', '음악', '사진', '그림', '게임', '카페', '병원', '집', '고향', '기차', '비행기', '자동차', '자전거', '돈', '시간', '일기', '편지', '달력', '선물', '생일', '음식', '요리', '운동', '건강', '마이크', '무대', '파티', '풍선', '노래방', '책상', '의자', '침대'] },
+    { id: 'emotion', name: '감정/관계', emoji: '💗', words: ['사랑', '우정', '친구', '가족', '엄마', '아빠', '눈물', '웃음', '행복', '기쁨', '슬픔', '분노', '두려움', '희망', '설렘', '그리움', '외로움', '감사', '후회', '부끄러움', '추억', '약속', '비밀', '진실', '거짓말', '용기', '선택', '운', '행운', '재능', '기억', '미소', '인생', '사람', '꿈'] },
+    { id: 'animal', name: '동물/생물', emoji: '🐾', words: ['강아지', '고양이', '토끼', '호랑이', '코끼리', '기린', '판다', '거북이', '고래', '개미', '나비', '여우', '곰', '늑대', '원숭이', '뱀', '상어', '펭귄', '사자', '꽃', '나무', '숲', '동물원', '동물', '돌고래', '부엉이', '참새', '비둘기', '독수리', '고양이집', '개미집', '토끼풀'] },
+    { id: 'job', name: '직업/취미', emoji: '🎨', words: ['가수', '배우', '요리사', '선생님', '의사', '과학자', '작가', '화가', '기자', '경찰', '소방관', '농부', '어부', '운동선수', '프로그래머', '파일럿', '변호사', '군인', '간호사', '학생', '노래', '춤', '그림', '사진', '게임', '여행', '등산', '연날리기', '윷놀이', '보드게임', '독서', '피아노', '기타', '드럼', '바이올린'] },
+    { id: 'fantasy', name: '게임/판타지', emoji: '🎮', words: ['게임', '보드게임', '연날리기', '윷놀이', '연', '로봇', '인공지능', '컴퓨터', '휴대폰', '우주', '별', '달', '태양', '별자리', '유성', '혜성', '블랙홀', '은하', '행성', '지구', '미래', '시간여행', '꿈', '용기', '마이크', '노래방', '무대', '파티'] },
+    { id: 'science', name: '과학/우주', emoji: '🔭', words: ['태양', '별', '달', '우주', '은하', '별자리', '유성', '혜성', '블랙홀', '지구', '행성', '로봇', '인공지능', '컴퓨터', '자석', '전기', '빛', '소리', '열', '온도', '에너지', '물리', '화학', '생물', '실험', '원자', '분자', '중력', '물'] },
+    { id: 'sport', name: '스포츠/운동', emoji: '⚽', words: ['축구', '야구', '농구', '배구', '수영', '달리기', '등산', '낚시', '스키', '스케이트', '골프', '테니스', '탁구', '배드민턴', '권투', '유도', '태권도', '볼링', '운동', '건강', '축구공', '야구공', '농구공', '수영장', '등산로', '체육', '체육관'] },
+    { id: 'culture', name: '명절/문화', emoji: '🎊', words: ['설날', '추석', '크리스마스', '윷놀이', '연날리기', '연', '달', '명절', '생일', '케이크', '선물', '편지', '파티', '마이크', '노래방', '무대', '영화', '음악', '춤', '그림', '사진', '책', '봄', '여름', '가을', '겨울', '무지개', '소나기', '보름달', '송편', '떡국', '세배', '한가위'] }
+  ];
+
+  function topicChoices(excludeWords, rng) {
+    var ex = new Set((excludeWords || []).map(normHangul));
+    var usable = [];
+    TOPICS.forEach(function (t) {
+      var pool = t.words.filter(function (w) { return w.length >= 2 && !ex.has(w) && relationsOf(w).length >= 4; });
+      if (pool.length >= 5) usable.push({ topic: t, pool: pool });
+    });
+    if (!usable.length) usable = [{ topic: TOPICS[0], pool: TOPICS[0].words.slice() }];
+    var pick = usable[Math.floor(Math.random() * usable.length)];
+    var pool = pick.pool.slice();
+    // 셔플 후 5개
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    var options = pool.slice(0, Math.min(5, pool.length));
+    return { topicId: pick.topic.id, topic: pick.topic.name, emoji: pick.topic.emoji, options: options };
+  }
+
+  /* AI 참가자용: 랜덤 주제 + 5개 중 하나를 스스로 고른다 */
+  function aiChooseWord(excludeWords) {
+    var c = topicChoices(excludeWords);
+    var word = c.options[Math.floor(Math.random() * c.options.length)];
+    return { topicId: c.topicId, topic: c.topic, emoji: c.emoji, options: c.options, word: word };
+  }
+
   /* AI 플레이어들이 비밀 단어로 고르는 풀 (모두 2글자 이상 + 연상 사전 풍부) */
   var AI_POOL = [
     '연줄', '사과', '바람', '하늘', '강아지', '고양이', '토끼', '호랑이', '코끼리', '기린', '판다', '거북이', '고래', '개미', '나비', '여우', '곰', '늑대', '원숭이', '뱀', '상어', '펭귄',
@@ -958,8 +999,8 @@
      ────────────────────────────────────────────────────────────── */
   function randomAiWord(exclude) {
     var ex = new Set((exclude || []).map(normHangul));
-    var pool = AI_POOL.filter(function (w) { return !ex.has(w) && relationsOf(w).length >= 6; });
-    if (!pool.length) pool = AI_POOL.slice();
+    var pool = AI_POOL.filter(function (w) { return w.length >= 2 && !ex.has(w) && relationsOf(w).length >= 6; });
+    if (!pool.length) pool = AI_POOL.filter(function (w) { return w.length >= 2; });
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
@@ -1052,6 +1093,8 @@
     senseOf: senseOf,
     categoryOf: categoryOf,
     randomAiWord: randomAiWord,
+    topicChoices: topicChoices,
+    aiChooseWord: aiChooseWord,
     aiPickHint: aiPickHint,
     aiDecideGuess: aiDecideGuess,
     extractKeywords: extractKeywords,
@@ -1061,7 +1104,7 @@
     geminiSuggestHint: geminiSuggestHint,
     words: { total: ALL_WORDS.size, pool: AI_POOL.length },
     _internal: {
-      ADJ: ADJ, GROUPS: GROUPS, EDGES: EDGES, SENSES: SENSES, AI_POOL: AI_POOL,
+      ADJ: ADJ, GROUPS: GROUPS, EDGES: EDGES, SENSES: SENSES, AI_POOL: AI_POOL, TOPICS: TOPICS,
       fetchIntro: fetchIntro, wikiJudge: wikiJudge, wikiSearch: wikiSearch,
       disableWiki: function (v) { wikiDisabled = !!v; },
       resetCooldown: function () { wikiCooldownUntil = 0; }

@@ -51,11 +51,11 @@
       lap: 0,
       targetIdx: 0,
       round: 1,
-      phase: 'hint',        // hint | judge | guess | turnResult | finished
+      phase: 'hint',        // hint | guess | turnResult | finished
       hints: [],
-      guessQueue: [],
-      guessTurn: 0,
-      guesses: [],
+      guessQueue: [],       // 맞히기 순서(출제자 제외, 다음 사람부터 한 바퀴)
+      guessTurn: 0,         // 현재 guessQueue 인덱스
+      guesses: [],          // [{pid,name,seatLetter,text,correct}]
       result: null,
       reveal: null,         // {pid, word} — 턴 종료/공개 시에만
       judging: null,        // {pid, text} — AI 판정 중 표시용
@@ -160,14 +160,16 @@
     st.phase = 'guess';
   }
 
-  /* ── 정답 추측 ───────────────────────────────────────────────
-     compareFn(guess, answer) -> boolean                           */
+  /* ── 정답 추측 (순서대로 1인 1회) ─────────────────────────────
+     먼저 맞힌 사람이 나오면 즉시 그 사람 득점 → 다음 출제자 턴.
+     compareFn(guess, answer) -> boolean */
   function submitGuess(st, pid, textIn, compareFn) {
     if (st.phase !== 'guess') return { ok: false, error: '지금은 맞히기 단계가 아니에요.' };
     var g = activeGuesser(st);
     if (!g || g.id !== pid) return { ok: false, error: '지금은 내 차례가 아니에요.' };
     var text = clean(textIn);
     if (!text) return { ok: false, error: '정답을 입력해 주세요.' };
+    if (text.length > 20) return { ok: false, error: '정답은 20글자 이하로 입력해 주세요.' };
     var t = target(st);
     var correct = compareFn ? !!compareFn(text, t.word) : (text === clean(t.word));
     st.guesses.push({ pid: g.id, name: g.name, seatLetter: g.seatLetter, text: text, correct: correct });
@@ -179,7 +181,9 @@
         type: 'guessed',
         targetId: t.id, targetName: t.name, targetSeat: t.seatLetter,
         guesserId: g.id, guesserName: g.name, guesserSeat: g.seatLetter,
-        word: t.word, points: POINTS, round: st.round
+        winnerIds: [g.id], winnerNames: [g.name], winnerSeats: [g.seatLetter],
+        word: t.word, points: POINTS, round: st.round,
+        guesses: st.guesses.map(function (x) { return { pid: x.pid, name: x.name, seatLetter: x.seatLetter, text: x.text, correct: x.correct }; })
       };
       st.reveal = { pid: t.id, word: t.word };
       st.phase = 'turnResult';
@@ -200,7 +204,7 @@
       targetId: t.id, targetName: t.name, targetSeat: t.seatLetter,
       word: t.word, points: POINTS, round: st.round,
       finalRound: finalRound,
-      guesses: st.guesses.map(function (x) { return { name: x.name, text: x.text }; })
+      guesses: st.guesses.map(function (x) { return { pid: x.pid, name: x.name, seatLetter: x.seatLetter, text: x.text, correct: x.correct }; })
     };
     st.reveal = { pid: t.id, word: t.word };
     st.phase = 'turnResult';

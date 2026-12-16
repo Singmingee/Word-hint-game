@@ -24,6 +24,8 @@
     hostId: '',
     state: null, lastRev: -1,
     myWord: '',
+    myChoices: null,     // 게스트: 내 랜덤 주제 + 단어 5개
+    selected: '',        // 로비에서 클릭해 선택한 후보 단어
     pending: { hint: false, guess: false, word: false, next: false },
     pendingTimers: {},
     joining: false,
@@ -212,17 +214,18 @@
         }
         net.code = code; net.hostId = net.myId;
         net.active = true; net.screen = 'lobby';
-        net.state = null; net.lastRev = -1; net.myWord = '';
+        net.state = null; net.lastRev = -1; net.myWord = ''; net.myChoices = null; net.selected = '';
         net.pending = { hint: false, guess: false, word: false, next: false };
         net.host = {
           rev: 0,
           selfId: net.myId,
-          players: [{ id: net.myId, name: nick, seat: 0, seatLetter: 'A', word: '', connected: true, lastSeen: Date.now() }],
+          players: [{ id: net.myId, name: nick, seat: 0, seatLetter: 'A', word: '', choices: null, connected: true, lastSeen: Date.now() }],
           laps: 1,
           core: null,
           coreConnected: {},
           judgingBusy: false
         };
+        net.host.players[0].choices = AI.topicChoices([]);
         var meta = {
           code: code, hostId: net.myId, hostName: nick, status: 'room',
           updatedAt: Date.now(), lat: null, lng: null,
@@ -340,6 +343,7 @@
     }
     if (msg.t === 'leave') { hostOnLeave(pid); return; }
     if (msg.t === 'setWord') { hostOnSetWord(pid, msg.word); return; }
+    if (msg.t === 'reroll') { hostOnReroll(pid); return; }
     if (msg.t === 'hint') { hostOnHint(pid, msg.text); return; }
     if (msg.t === 'guess') { hostOnGuess(pid, msg.text); return; }
     if (msg.t === 'next') { hostOnNext(pid); return; }
@@ -365,13 +369,43 @@
       existing.name = name; existing.connected = true; existing.lastSeen = Date.now();
       sendOut(pid, { t: 'welcome', pid: pid, code: net.code, rejoin: true });
       if (existing.word) sendOut(pid, { t: 'word', word: existing.word });
+      if (existing.choices) sendOut(pid, { t: 'choices', topic: existing.choices.topic, emoji: existing.choices.emoji, options: existing.choices.options });
       pushHostState(); hostMetaPatch();
       return;
     }
     if (h.players.length >= MAX_PLAYERS) { sendOut(pid, { t: 'kick', msg: '방이 가득 찼어요 (최대 6명).' }); return; }
     var seat = h.players.length;
-    h.players.push({ id: pid, name: name, seat: seat, seatLetter: LETTERS[seat], word: '', connected: true, lastSeen: Date.now() });
+    var np = { id: pid, name: name, seat: seat, seatLetter: LETTERS[seat], word: '', choices: null, connected: true, lastSeen: Date.now() };
+    h.players.push(np);
     sendOut(pid, { t: 'welcome', pid: pid, code: net.code });
+    assignChoices(np);
+    pushHostState(); hostMetaPatch();
+  }
+
+  /* 참가자에게 랜덤 주제 + 단어 5개를 배정 (다른 참가자의 단어·후보와 겹치지 않게) */
+  function assignChoices(p) {
+    var h = net.host; if (!h || !p) return null;
+    var exclude = [];
+    h.players.forEach(function (o) {
+      if (o.id === p.id) return;
+      if (o.word) exclude.push(o.word);
+      if (o.choices && o.choices.options) exclude = exclude.concat(o.choices.options);
+    });
+    var c = AI.topicChoices(exclude);
+    p.choices = c;
+    if (p.id === h.selfId) net.myChoices = c;
+    else sendOut(p.id, { t: 'choices', topic: c.topic, emoji: c.emoji, options: c.options });
+    return c;
+  }
+  function hostOnReroll(pid) {
+    var h = net.host; if (!h || h.core) return;
+    var p = null;
+    for (var i = 0; i < h.players.length; i++) if (h.players[i].id === pid) p = h.players[i];
+    if (!p) return;
+    p.word = '';
+    p.choices = null;
+    if (pid === h.selfId) { net.myWord = ''; net.selected = ''; }
+    assignChoices(p);
     pushHostState(); hostMetaPatch();
   }
 
@@ -402,9 +436,17 @@
       return;
     }
     var word = res.word;
+    // 본인 검증: 제시된 5개 후보 중 하나를 골랐는지 확인
+    if (!p.choices || (p.choices.options || []).indexOf(word) < 0) {
+      var offerErr = '제시된 5개 단어 중에서 골라 주세요.';
+      if (pid !== h.selfId) sendOut(pid, { t: 'wordAck', ok: false, error: offerErr });
+      else UI.toast(offerErr, 'err');
+      if (pid === h.selfId) renderLobbyScreen();
+      return;
+    }
     for (var j = 0; j < h.players.length; j++) {
       if (h.players[j].id !== pid && h.players[j].word === word) {
-        var errMsg = '다른 참가자가 이미 쓴 단어예요. 다른 단어로 정해 주세요.';
+        var errMsg = '다른 참가자가 이미 고른 단어예요. 다른 단어나 다시 뽑기로 정해 주세요.';
         if (pid !== h.selfId) sendOut(pid, { t: 'wordAck', ok: false, error: errMsg });
         else UI.toast(errMsg, 'err');
         if (pid === h.selfId) renderLobbyScreen();
@@ -413,7 +455,7 @@
     }
     p.word = word; p.hasWord = true;
     if (pid !== h.selfId) sendOut(pid, { t: 'wordAck', ok: true, word: word });
-    else { net.myWord = word; }
+    else { net.myWord = word; net.selected = ''; }
     pushHostState(); hostMetaPatch();
   }
 
@@ -469,7 +511,7 @@
       clearTimers();
       net.mode = 'guest';
       net.code = code; net.myName = nick; net.myId = randId('g');
-      net.active = true; net.screen = 'joining'; net.state = null; net.lastRev = -1; net.myWord = '';
+      net.active = true; net.screen = 'joining'; net.state = null; net.lastRev = -1; net.myWord = ''; net.myChoices = null; net.selected = '';
       net.pending = { hint: false, guess: false, word: false, next: false };
       net.joining = true;
       try { history.replaceState(null, '', location.pathname + '?room=' + code); } catch (e) {}
@@ -565,6 +607,10 @@
       if (msg.pid) net.myId = msg.pid;
     } else if (msg.t === 'word') {
       net.myWord = msg.word || '';
+      if (net.screen === 'lobby') renderLobbyScreen();
+    } else if (msg.t === 'choices') {
+      net.myChoices = { topic: msg.topic, emoji: msg.emoji, options: msg.options || [] };
+      net.selected = '';
       if (net.screen === 'lobby') renderLobbyScreen();
     } else if (msg.t === 'wordAck') {
       myPendingClear('word');
@@ -694,12 +740,14 @@
     h.core = null;
     h.judgingBusy = false;
     h.players = h.players.map(function (p, i) {
-      return { id: p.id, name: p.name, seat: i, seatLetter: LETTERS[i], word: '', connected: p.connected !== false, lastSeen: p.lastSeen || Date.now() };
+      return { id: p.id, name: p.name, seat: i, seatLetter: LETTERS[i], word: '', choices: null, connected: p.connected !== false, lastSeen: p.lastSeen || Date.now() };
     });
-    net.myWord = '';
+    net.myWord = ''; net.selected = '';
     clearAllPending();
     net.pending = { hint: false, guess: false, word: false, next: false };
     pushHostState();
+    // 새 판: 모두에게 새 랜던 주제 + 단어 5개를 다시 배정
+    h.players.forEach(function (p) { assignChoices(p); });
     hostMetaPatch({ status: 'room' });
     UI.Sfx.click();
   }
@@ -719,19 +767,23 @@
     // 게스트: pending 해제 판단 (이전 상태와 비교)
     if (net.mode === 'guest') {
       var prevHints = prev ? (prev.hints || []).length : 0;
-      var prevGuesses = prev ? (prev.guesses || []).length : 0;
       if (net.pending.hint && (st.judging || (st.hints || []).length > prevHints || st.phase !== 'hint')) myPendingClear('hint');
-      if (net.pending.guess && ((st.guesses || []).length > prevGuesses || st.phase !== 'guess')) myPendingClear('guess');
+      if (net.pending.guess && (((st.guesses || []).length > prevGuesses) || st.phase !== 'guess')) myPendingClear('guess');
       if (net.pending.next && (st.phase !== 'turnResult' || !st.result)) myPendingClear('next');
-      if (net.pending.word && st.phase !== 'lobby') myPendingClear('word');
+      if (net.pending.word && (st.phase !== 'lobby' || mySubmittedWord(st))) myPendingClear('word');
+    }
+    function mySubmittedWord(s2) {
+      var found = false;
+      (s2.players || []).forEach(function (p) { if (p.id === net.myId && p.hasWord) found = true; });
+      return found;
     }
 
-    // 로비로 돌아온 경우(한 판 더) 내 단어 초기화
+    // 로비로 돌아온 경우(한 판 더) 내 단어·선택 초기화
     var myPub = null;
     (st.players || []).forEach(function (p) { if (p.id === net.myId) myPub = p; });
-    if (st.phase === 'lobby' && myPub && !myPub.hasWord) {
-      net.myWord = '';
-      // 호스트도 lobby 단어 초기화 상태 사용
+    if (st.phase === 'lobby') {
+      if (prev && prev.phase !== 'lobby') { net.selected = ''; net.myWord = ''; }
+      if (myPub && !myPub.hasWord) net.myWord = '';
     }
 
     if (st.phase === 'lobby') {
@@ -869,16 +921,25 @@
         slots += `<div class="lobby-item" style="opacity:.45;border-style:dashed"><span class="seat-letter">${LETTERS[i]}</span><span class="li-name muted">친구를 기다리는 중…</span><span class="li-tags"><span class="tag wait">빈 자리</span></span></div>`;
       }
     }
+    var myChoices = null;
+    if (isHost && net.host) {
+      var hp0 = net.host.players.find(function (p) { return p.id === net.myId; });
+      myChoices = hp0 ? hp0.choices : null;
+    } else {
+      myChoices = net.myChoices;
+    }
     var wordBox;
     if (myWord) {
       wordBox = `<div class="big-word-ok">🔒 내 비밀 단어: <b>${esc(myWord)}</b> <span class="muted" style="font-weight:600;font-size:12.5px">— 나만 볼 수 있어요</span>
-          <button class="link-btn" id="lobbyEditWord" type="button" style="margin-left:auto">바꾸기</button></div>`;
+          <button class="link-btn" id="lobbyReroll" type="button" style="margin-left:auto">🎲 다른 주제·단어 뽑기</button></div>`;
     } else {
-      wordBox = `<form class="field-row" id="lobbyWordForm" autocomplete="off">
-          <input class="field" id="lobbyWordInput" type="text" maxlength="8" placeholder="비밀 단어 (2글자 이상 한글, 1글자 금지)" autocomplete="off" spellcheck="false" aria-label="내 비밀 단어" ${net.pending.word ? 'disabled' : ''}>
-          <button class="btn" id="lobbyWordBtn" type="submit" ${net.pending.word ? 'disabled' : ''}>${net.pending.word ? '확인 중…' : '등록'}</button>
-        </form>
-        <div class="field-msg" id="lobbyWordMsg">예: 연줄, 사과, 고양이 — 2글자 이상 한글이어야 해요.</div>`;
+      var dis = net.pending.word;
+      wordBox = `${UI.choicesHTML(myChoices, net.selected, { disabled: dis })}
+        <div class="field-msg ${net.selected ? 'ok' : ''}" id="lobbyWordMsg">${net.selected ? '✅ “' + esc(net.selected) + '” 선택됨 — ‘이 단어로 확정’을 눌러 주세요.' : (myChoices ? '단어 5개 중 하나를 클릭해 선택하세요. 맘에 안 들면 🎲 다시 뽑기!' : '방장이 주제와 단어 5개를 뽑고 있어요…')}</div>
+        <div class="field-row" style="margin-top:10px">
+          <button class="btn btn-soft" id="lobbyReroll" type="button">🎲 다시 뽑기</button>
+          <button class="btn" id="lobbyConfirm" type="button" ${(net.selected && !dis) ? '' : 'disabled'}>${dis ? '확인 중…' : (net.selected ? '“' + esc(net.selected) + '”로 확정' : '단어를 먼저 선택해 주세요')}</button>
+        </div>`;
     }
     var hostBox = isHost ? `
       <div class="form-block">
@@ -913,7 +974,7 @@
               <div class="form-label">참가자 <small>${players.length} / ${MAX_PLAYERS}명 · 좌석 순서대로 출제자</small></div>
               <div class="lobby-list">${slots}</div>
               <div class="form-block" style="margin-top:18px">
-                <div class="form-label">내 비밀 단어 <small>2글자 이상 한글 · 1글자 금지</small></div>
+                <div class="form-label">내 비밀 단어 — 🎲 랜덤 주제 · 단어 5개 중 택1 <small>2글자 이상 한글 · 1글자 금지</small></div>
                 ${wordBox}
               </div>
               ${isHost ? hostBox : '<div style="margin-top:16px"><button class="btn btn-soft btn-block" id="lobbyLeave2" type="button">🚪 방 나가기</button></div>'}
@@ -921,7 +982,7 @@
             <div>
               <div class="side-card">
                 <h4>📌 방 규칙</h4>
-                <p class="side-tip" style="margin-top:0">· 2~6명 · 각자 <b>2글자 이상 한글</b> 비밀 단어<br>· 힌트 <b>95% 이상</b>이면 즉시 맞히기!<br>· 라운드당 힌트 <b>최대 6개</b> · 6개 모두 95% 미만이면 <b>AI가 95%+ 힌트 자동 제공</b><br>· 맞히기 <b>1인 1회</b> · 맞히면 <b>+100점</b> & 다음 사람 턴<br>· 아무도 못 맞히면 출제자 <b>+100점</b> · 최대 <b>3라운드</b><br>· 전원 ${st.laps || 1}바퀴 후 최종 순위 발표!</p>
+                <p class="side-tip" style="margin-top:0">· 2~6명 · 각자 <b>랜덤 주제 + 단어 5개 중 1개</b> 선택<br>· 힌트 <b>95% 이상</b>이면 즉시 맞히기!<br>· 라운드당 힌트 <b>최대 6개</b> · 6개 모두 95% 미만이면 <b>AI가 95%+ 힌트 자동 제공</b><br>· 맞히기 <b>순서대로 1인 1회</b> · 먼저 맞히면 <b>+100점</b> & 다음 사람 턴<br>· 아무도 못 맞히면 출제자 <b>+100점</b> · 최대 <b>3라운드</b><br>· 전원 ${st.laps || 1}바퀴 후 최종 순위 발표!</p>
               </div>
               ${isHost ? '<div class="side-card" style="margin-top:12px"><h4>👑 방장 팁</h4><p class="side-tip" style="margin-top:0">· 비밀 단어는 <b>/state에 마스킹(○○)</b>으로만 공개되고, 각 참가자 본인에게만 보여요.<br>· 방을 닫고 나가면 방 코드가 사라져요.</p></div>' : ''}
             </div>
@@ -994,6 +1055,40 @@
       }
     });
 
+    // 랜덤 주제 + 단어 5개 선택 UI (본인 검증은 방장이 다시 한번 확인)
+    s.querySelectorAll('.word-option').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (net.pending.word) return;
+        net.selected = b.getAttribute('data-word') || '';
+        UI.Sfx.tick();
+        renderLobbyScreen();
+      });
+    });
+    var lobbyConfirm = s.querySelector('#lobbyConfirm');
+    if (lobbyConfirm) lobbyConfirm.addEventListener('click', function () {
+      if (!net.selected) { UI.toast('단어 5개 중 하나를 먼저 선택해 주세요.', 'err'); return; }
+      var word = net.selected;
+      if (isHost) hostOnSetWord(net.myId, word);
+      else {
+        if (net.pending.word) return;
+        setPending('word', 6000);
+        FB.pushIn(net.code, net.myId, nowKey(), { t: 'setWord', word: word }).catch(function () { myPendingClear('word'); UI.toast('요청을 보내지 못했어요.', 'err'); });
+        renderLobbyScreen();
+      }
+    });
+    s.querySelectorAll('#lobbyReroll').forEach(function (rb) {
+      rb.addEventListener('click', function () {
+        net.selected = '';
+        UI.Sfx.click();
+        if (isHost && net.host) {
+          hostOnReroll(net.myId);
+        } else {
+          if (net.myWord) { net.myWord = ''; renderLobbyScreen(); }
+          FB.pushIn(net.code, net.myId, nowKey(), { t: 'reroll' }).catch(function () { UI.toast('요청을 보내지 못했어요.', 'err'); });
+        }
+      });
+    });
+
     if (isHost) {
       var segL = s.querySelector('#olSegL');
       if (segL) segL.addEventListener('click', function (e) {
@@ -1039,7 +1134,7 @@
       } catch (e) {}
     }
     net.active = false; net.mode = null; net.code = ''; net.myId = ''; net.host = null; net.state = null; net.lastRev = -1;
-    net.screen = 'entry'; net.myWord = ''; net.joining = false; net.geo = net.geo; // 위치는 세션 동안 유지
+    net.screen = 'entry'; net.myWord = ''; net.myChoices = null; net.selected = ''; net.joining = false; net.geo = net.geo; // 위치는 세션 동안 유지
     if (location.search) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
   }
 

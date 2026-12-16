@@ -101,10 +101,11 @@
       title: '📖 95% 연관단어 — 게임 규칙',
       body: `
         <p><b>정답을 말하지 말고, 95%를 향해 힌트를 쌓아라!</b> 2~6명이 각자 비밀 단어를 하나씩 정하고, 돌아가며 출제자가 됩니다.</p>
-        <h4>1. 비밀 단어 정하기</h4>
+        <h4>1. 비밀 단어 정하기 — 🎲 랜덤 주제 + 단어 5개 중 택1</h4>
         <ul>
-          <li>모든 참가자가 각자 <b>2글자 이상 한글 비밀 단어</b> 1개를 등록합니다. <span class="hl">1글자 단어는 금지!</span></li>
-          <li>다른 사람에게는 내 단어가 보이지 않아요(공개 화면에는 <b>○○</b> 마스킹).</li>
+          <li>각 참가자(AI 포함)에게 <b>랜덤 주제</b>(자연/기후, 음식/디저트, 학교/일상, 감정/관계, 동물/생물, 직업/취미, 게임/판타지, 과학/우주, 스포츠/운동, 명절/문화)와 <b>2글자 이상 랜덤 단어 5개</b>가 제시됩니다.</li>
+          <li>그중 <b>1개를 클릭·선택</b>해서 나의 비밀 단어로 확정! 맘에 안 들면 <b>다시 뽑기</b>로 새 주제·단어 5개를 받을 수 있어요.</li>
+          <li><span class="hl">1글자 단어는 금지!</span> 다른 사람에게는 내 단어가 보이지 않아요(공개 화면에는 <b>○○</b> 마스킹).</li>
         </ul>
         <h4>2. 출제자 턴 · 힌트 · 95% 기준</h4>
         <ul>
@@ -117,7 +118,7 @@
         </ul>
         <h4>3. 맞히기 · 득점 · 최대 3라운드</h4>
         <ul>
-          <li>맞히기 단계에서 나머지 참가자는 <b>1인당 1번씩</b> 정답을 입력합니다(순서대로).</li>
+          <li>맞히기 단계에서 나머지 참가자는 <b>순서대로 1인당 1번씩</b> 정답을 입력합니다.</li>
           <li><b>누군가 맞히면</b> → 맞힌 사람 <span class="hl">+100점</span> → 바로 다음 사람(B)의 단어를 맞히는 턴으로 이동!</li>
           <li><b>아무도 못 맞히면</b> → 출제자 <span class="hl">+100점</span> → 같은 단어로 최대 2라운드 더 진행(총 3라운드: 1R → 2R → 3R).</li>
           <li>못 맞히는 라운드마다 출제자가 +100점. <b>3라운드까지 아무도 못 맞히면 정답 공개</b> 후 다음 사람(B)의 턴으로!</li>
@@ -436,10 +437,10 @@
           </form>
           <p class="action-note">🎯 한 번뿐인 기회! 맞히면 +100점을 받고 바로 다음 출제자로 넘어갑니다. 틀려도 다음 사람에게 기회가 넘어가요.</p>`;
       } else {
-        auth = `<div class="action-title">🔥 맞히기 단계 — 누군가 정답을 외치는 중!</div>
+        auth = `<div class="action-title">🔥 맞히기 단계 — 순서대로 한 명씩 도전!</div>
           ${guessOrderHTML(state)}${guessLogHTML(state)}
           <div class="action-wait">${active && isAiPlayer(active) ? '<span class="typing-dots"><i></i><i></i><i></i></span>' : '<span class="spinner"></span>'}<span><b>${active ? esc(active.seatLetter + '·' + active.name) : '다음 참가자'}</b>${active && isAiPlayer(active) ? '가 생각 중…' : '의 차례를 기다리는 중…'}</span></div>
-          <p class="action-note">정답을 맞히면 그 사람이 +100점! 아무도 못 맞히면 출제자 ${esc(target.name)}가 +100점을 받아요.</p>`;
+          <p class="action-note">정답을 맞히면 그 사람이 +100점을 받고 바로 다음 출제자로! 아무도 못 맞히면 출제자 ${esc(target.name)}가 +100점을 받아요.</p>`;
       }
       return `<div class="action-card guess">${auth}</div>`;
     }
@@ -450,6 +451,11 @@
     return '';
   }
 
+  function resultGuessesChips(guesses) {
+    return (guesses || []).map(function (g) {
+      return `<span class="result-g ${g.correct ? '' : 'miss'}">${g.seatLetter}·${esc(g.name)} “${esc(g.text)}”${g.correct ? ' ✅' : ' ✖'}</span>`;
+    }).join('');
+  }
   function resultCardHTML(view) {
     var state = view.state, res = state.result;
     var isHost = view.you.isHost;
@@ -457,26 +463,23 @@
     var nextP = state.players[nextIdx];
     var nextLap = nextIdx === 0 ? state.lap + 1 : state.lap;
     var willFinish = nextLap >= state.laps;
-    var guessesHTML = '';
+    var allGuesses = (res.guesses && res.guesses.length) ? res.guesses : (state.guesses || []);
+    var guessesHTML = resultGuessesChips(allGuesses);
     if (res.type === 'guessed') {
-      guessesHTML = (state.guesses || []).map(function (g) {
-        return `<span class="result-g ${g.correct ? '' : 'miss'}">${g.seatLetter}·${esc(g.name)} “${esc(g.text)}”${g.correct ? ' ✅' : ' ✖'}</span>`;
-      }).join('');
+      var gSeat = res.guesserSeat || (res.winnerSeats || [])[0] || '';
+      var gName = res.guesserName || (res.winnerNames || [])[0] || '';
       var nextLabel = willFinish ? '🏆 최종 순위 보기' : `다음 출제자 ${esc(nextP.seatLetter)}·${esc(nextP.name)}의 턴으로 →`;
       return `<div class="result-card guessed">
         <span class="result-emoji">🎉</span>
-        <h3 class="result-title">정답! <b>${esc(res.guesserSeat)}·${esc(res.guesserName)}</b><span class="pts">+${res.points}점</span></h3>
+        <h3 class="result-title">정답! <b>${esc(gSeat)}·${esc(gName)}</b><span class="pts">+${res.points}점</span></h3>
         <p class="result-sub">바로 다음 사람의 비밀 단어를 맞히는 턴으로 넘어갑니다!</p>
         <div class="result-answer">정답은 <b>${esc(res.word)}</b></div>
         ${guessesHTML ? '<div class="result-guesses">' + guessesHTML + '</div>' : ''}
-        <div class="result-actions"><button class="btn btn-lg" id="nextBtn" type="button" ${(!isHost && view.mode === 'online') ? '' : ''}>${nextLabel}</button></div>
+        <div class="result-actions"><button class="btn btn-lg" id="nextBtn" type="button">${nextLabel}</button></div>
         ${view.mode === 'online' && !isHost ? '<p class="next-hint">누구든 눌러 다음으로 넘어갈 수 있어요.</p>' : ''}
       </div>`;
     }
     if (res.type === 'failed') {
-      guessesHTML = (state.guesses || []).map(function (g) {
-        return `<span class="result-g miss">${g.seatLetter}·${esc(g.name)} “${esc(g.text)}” ✖</span>`;
-      }).join('');
       return `<div class="result-card failed">
         <span class="result-emoji">😮</span>
         <h3 class="result-title">아무도 못 맞혔어요! 출제자 <b>${esc(res.targetSeat)}·${esc(res.targetName)}</b><span class="pts">+${res.points}점</span></h3>
@@ -487,9 +490,6 @@
       </div>`;
     }
     // revealed (3라운드 실패)
-    guessesHTML = (state.guesses || []).map(function (g) {
-      return `<span class="result-g miss">${g.seatLetter}·${esc(g.name)} “${esc(g.text)}” ✖</span>`;
-    }).join('');
     var nextLabel2 = willFinish ? '🏆 최종 순위 보기' : `다음 출제자 ${esc(nextP.seatLetter)}·${esc(nextP.name)}의 턴으로 →`;
     return `<div class="result-card revealed">
       <span class="result-emoji">🕵️</span>
@@ -582,7 +582,7 @@
               · 힌트 <b>95% 이상</b> → 즉시 맞히기!<br>
               · 힌트는 라운드당 <b>최대 6개</b><br>
               · 6개 모두 95% 미만 → <b>AI 필살기 힌트</b> 자동 제공<br>
-              · 맞히기 <b>1인 1회</b> · 맞히면 <b>+100점</b><br>
+              · 맞히기 <b>1인 1회</b> · 먼저 맞히면 <b>+100점</b> & 다음 사람 턴<br>
               · 아무도 못 맞히면 출제자 <b>+100점</b> · 최대 <b>3라운드</b>
             </p>
             <div class="side-actions">
@@ -759,12 +759,13 @@
         <div>
           <span class="hero-eyebrow">🧠 친구들과 두뇌 서바이벌 · 2~6인</span>
           <h1><span class="pct-title">95%</span> <span class="grad">연관단어</span></h1>
-          <p class="hero-sub">정답은 금지! 출제자의 힌트가 <b>AI 판정 95%</b>에 닿는 순간, 모두가 추리를 시작합니다.<br>너무 뻔하면 바로 끝, 애매하게 낚시하면 6개까지 버틴다… <b>심리전</b>이 핵심!</p>
+          <p class="hero-sub">정답은 금지! 출제자의 힌트가 <b>AI 판정 95%</b>에 닿는 순간, 모두가 추리를 시작합니다.<br>🎲 랜덤 주제 + 단어 5개 중 하나를 골라 비밀 단어를 정하고, <b>95% 돌파</b>면 순서대로 맞히기 도전!</p>
           <div class="hero-cta">
             <button class="btn btn-lg" id="homeAi" type="button">🤖 AI 대결 바로 시작</button>
             <button class="btn btn-soft btn-lg" id="homeOnline" type="button">🌐 온라인 친구 방</button>
           </div>
           <div class="hero-bullets">
+            <span class="pill-tag">🎲 랜덤 주제 · 단어 5개 택1</span>
             <span class="pill-tag">🎯 95% 이상 즉시 맞히기</span>
             <span class="pill-tag">💡 라운드당 힌트 6개</span>
             <span class="pill-tag">🤖 6개 실패 → AI 필살기 힌트</span>
@@ -793,10 +794,10 @@
 
       <div class="section-title" id="howItWorks"><h2>🎮 이렇게 즐겨요</h2><button class="link-btn" id="howBtn" type="button">전체 규칙 보기</button></div>
       <section class="steps-grid">
-        <div class="step-card"><span class="step-no">1</span><h4>비밀 단어 정하기</h4><p>모든 참가자가 각자 <b>2글자 이상 한글</b> 비밀 단어 1개를 등록. <b>1글자 단어는 금지!</b> 다른 사람에게는 <b>○○</b>로 가려져요.</p></div>
+        <div class="step-card"><span class="step-no">1</span><h4>랜덤 주제 · 단어 5개 중 택1</h4><p>참가자마다 <b>랜덤 주제</b>와 <b>2글자 이상 단어 5개</b>가 제시돼요. 그중 <b>1개를 선택</b>해 비밀 단어로 확정! 다른 사람에게는 <b>○○</b>로 가려져요.</p></div>
         <div class="step-card"><span class="step-no">2</span><h4>힌트 & AI 95% 판정</h4><p>A→B→C→D 순서로 출제자! 연관 힌트를 넣으면 AI가 <b>0~100%</b> 판정. <b>95% 이상</b>이면 힌트 종료 → 맞히기 전환. 아니면 최대 <b>6개</b>까지.</p></div>
         <div class="step-card"><span class="step-no">3</span><h4>6개 실패? AI 필살기</h4><p>힌트 6개가 모두 95% 미만이면 <b>AI가 95% 이상 핵심 힌트 1개를 무조건 자동 제공!</b> 그리고 모두 맞히기 단계로.</p></div>
-        <div class="step-card"><span class="step-no">4</span><h4>1인 1회 추측 · 최대 3R</h4><p>맞히면 <b>+100점</b> & 바로 다음 사람 턴! 아무도 못 맞히면 출제자 <b>+100점</b> & 같은 단어로 최대 3라운드. 다 못 맞히면 정답 공개 후 다음 사람!</p></div>
+        <div class="step-card"><span class="step-no">4</span><h4>1인 1회 추측 · 최대 3R</h4><p>순서대로 <b>1인 1번씩</b> 정답 도전! 먼저 맞히면 <b>+100점</b> & 바로 다음 사람 턴. 아무도 못 맞히면 출제자 <b>+100점</b> & 같은 단어로 최대 3라운드, 다 못 맞히면 정답 공개 후 다음 사람!</p></div>
       </section>
 
       <section class="engine-note">
@@ -820,7 +821,7 @@
 
   /* ═══════════════════════════ AI 대결 세팅 ═══════════════════════════ */
   var AI_NAMES = ['민수', '지은', '도윤', '수아', '하준', '예린'];
-  var setup = { step: 1, nick: '', n: 4, difficulty: 'normal', laps: 1, word: '' };
+  var setup = { step: 1, nick: '', n: 4, difficulty: 'normal', laps: 1, choices: null, selected: '' };
 
   function loadSetupDefaults() {
     try {
@@ -828,13 +829,32 @@
       if (saved.n >= 2 && saved.n <= 6) setup.n = saved.n;
       if (saved.difficulty) setup.difficulty = saved.difficulty;
       if (saved.laps >= 1 && saved.laps <= 3) setup.laps = saved.laps;
-      if (saved.word) setup.word = saved.word;
     } catch (e) {}
     setup.nick = lsGet('whg.nick', '') || '승민';
   }
   function saveSetupDefaults() {
     lsSet('whg.nick', setup.nick);
-    lsSet('whg.ai', JSON.stringify({ n: setup.n, difficulty: setup.difficulty, laps: setup.laps, word: setup.word }));
+    lsSet('whg.ai', JSON.stringify({ n: setup.n, difficulty: setup.difficulty, laps: setup.laps }));
+  }
+
+  /* 랜덤 주제 + 단어 5개 선택 UI (AI 세팅 · 온라인 로비 공용) */
+  function choicesHTML(choices, selected, opts) {
+    opts = opts || {};
+    if (!choices) {
+      return `<div class="topic-card empty"><div class="judging-row"><span class="spinner"></span><span>랜덤 주제와 단어 5개를 뽑는 중…</span></div></div>`;
+    }
+    var optsHtml = (choices.options || []).map(function (w) {
+      var on = w === selected;
+      return `<button type="button" class="word-option${on ? ' on' : ''}" data-word="${esc(w)}" ${opts.disabled ? 'disabled' : ''}><span>${esc(w)}</span>${on ? '<span class="wo-check">✓</span>' : ''}</button>`;
+    }).join('');
+    return `<div class="topic-card">
+      <div class="topic-head">
+        <span class="topic-label">🎲 랜덤 주제</span>
+        <span class="topic-chip">${esc(choices.emoji || '🎲')} ${esc(choices.topic || '')}</span>
+        <span class="topic-sub">이 주제의 단어 5개 중 <b>1개</b>를 클릭해 선택!</span>
+      </div>
+      <div class="word-options">${optsHtml}</div>
+    </div>`;
   }
 
   function aiSeatPreviewHTML(step) {
@@ -852,6 +872,7 @@
   function renderAiSetup(step) {
     loadSetupDefaultsOnce();
     setup.step = step || 1;
+    if (setup.step === 2 && !setup.choices) { setup.choices = AI.topicChoices([]); setup.selected = ''; }
     var segN = [2, 3, 4, 5, 6].map(function (n) { return `<button type="button" data-n="${n}" class="${setup.n === n ? 'on' : ''}">${n}인</button>`; }).join('');
     var segD = [['easy', '😊 쉬움'], ['normal', '🙂 보통'], ['hard', '😈 어려움']].map(function (d) { return `<button type="button" data-d="${d[0]}" class="${setup.difficulty === d[0] ? 'on' : ''}">${d[1]}</button>`; }).join('');
     var segL = [1, 2, 3].map(function (l) { return `<button type="button" data-l="${l}" class="${setup.laps === l ? 'on' : ''}">${l}바퀴</button>`; }).join('');
@@ -894,14 +915,15 @@
             ${aiSeatPreviewHTML(2)}
           </div>
           <div class="form-block">
-            <div class="form-label">내 비밀 단어 <small>2글자 이상 한글 · 1글자 금지 · 8글자 이하</small></div>
-            <form class="field-row" id="wordForm" autocomplete="off">
-              <input class="field" id="myWordInput" type="text" maxlength="8" value="${esc(setup.word)}" placeholder="예: 연줄, 사과, 고양이" autocomplete="off" spellcheck="false" aria-label="내 비밀 단어">
-              <button class="btn" id="wordStart" type="submit">이 단어로 시작!</button>
-            </form>
-            <div class="field-msg" id="wordMsg">내 단어는 나만 볼 수 있고, 다른 참가자에게는 ○○로 가려져요.</div>
+            <div class="form-label">내 비밀 단어 — 🎲 랜덤 주제 · 단어 5개 중 택1 <small>2글자 이상 한글 · 1글자 금지</small></div>
+            ${choicesHTML(setup.choices, setup.selected, { disabled: false })}
+            <div class="field-msg ${setup.selected ? 'ok' : ''}" id="wordMsg">${setup.selected ? '✅ “' + esc(setup.selected) + '” 선택됨 — 시작 버튼을 누르거나 다른 단어를 골라 보세요.' : '단어 5개 중 하나를 클릭해 선택하세요. 맘에 안 들면 🎲 다시 뽑기!'}</div>
+            <div class="field-row" style="margin-top:10px">
+              <button class="btn btn-soft" id="aiReroll" type="button">🎲 다른 주제·단어 뽑기</button>
+              <button class="btn" id="wordStart" type="button" ${setup.selected ? '' : 'disabled'}>${setup.selected ? '“' + esc(setup.selected) + '”로 확정하고 시작 →' : '단어를 먼저 선택해 주세요'}</button>
+            </div>
           </div>
-          <div class="note-box">💡 AI 친구들도 각자 비밀 단어를 하나씩 골라요. 내 차례(A)가 끝나면 B → C → … 순서로 출제자가 바뀝니다. 내 단어는 내가 출제자일 때 힌트로 설명해야 해요!</div>
+          <div class="note-box">💡 AI 친구들도 각자 랜덤 주제 + 단어 5개 중 하나를 골라 비밀 단어를 정해요. 내 차례(A)가 끝나면 B → C → … 순서로 출제자가 바뀌고, 내 단어는 내가 출제자일 때 힌트로 설명해야 해요!</div>
           <div class="field-row" style="margin-top:16px">
             <button class="btn btn-soft" id="aiPrev" type="button">← 설정으로</button>
           </div>
@@ -948,37 +970,30 @@
     // step 2 bindings
     var prevBtn = screenEl.querySelector('#aiPrev');
     if (prevBtn) prevBtn.addEventListener('click', function () { Sfx.click(); renderAiSetup(1); });
-    var wordForm = screenEl.querySelector('#wordForm');
-    var wordInput = screenEl.querySelector('#myWordInput');
-    var wordMsg = screenEl.querySelector('#wordMsg');
-    if (wordInput) {
-      wordInput.addEventListener('input', function () {
-        var v = wordInput.value;
-        var res = AI.validateSecretWord(v);
-        if (!v.trim()) { wordMsg.className = 'field-msg'; wordMsg.textContent = '내 단어는 나만 볼 수 있고, 다른 참가자에게는 ○○로 가려져요.'; wordInput.classList.remove('err'); return; }
-        if (res.ok) { wordMsg.className = 'field-msg ok'; wordMsg.textContent = '✅ “' + res.word + '” — ' + res.word.length + '글자 한글, 좋아요! (2글자 이상 통과)'; wordInput.classList.remove('err'); }
-        else { wordMsg.className = 'field-msg err'; wordMsg.textContent = '❌ ' + res.error; wordInput.classList.add('err'); }
+    screenEl.querySelectorAll('.word-option').forEach(function (b) {
+      b.addEventListener('click', function () {
+        setup.selected = b.getAttribute('data-word') || '';
+        Sfx.tick();
+        renderAiSetup(2);
       });
-      wordInput.addEventListener('focus', function () { try { wordInput.select(); } catch (e) {} });
-      setTimeout(function () { if (document.activeElement === document.body) wordInput.focus(); }, 40);
-    }
-    function attemptStart(e) {
-      if (e) e.preventDefault();
-      var raw = wordInput.value;
-      var res = AI.validateSecretWord(raw);
-      if (!res.ok) {
-        wordMsg.className = 'field-msg err'; wordMsg.textContent = '❌ ' + res.error;
-        wordInput.classList.add('err'); wordInput.classList.add('shake');
-        setTimeout(function () { wordInput.classList.remove('shake'); }, 350);
-        wordInput.focus();
-        return;
-      }
-      setup.word = res.word;
+    });
+    var rerollBtn = screenEl.querySelector('#aiReroll');
+    if (rerollBtn) rerollBtn.addEventListener('click', function () {
+      setup.choices = AI.topicChoices([]);
+      setup.selected = '';
+      Sfx.click();
+      renderAiSetup(2);
+    });
+    var startBtn = screenEl.querySelector('#wordStart');
+    if (startBtn) startBtn.addEventListener('click', function () {
+      if (!setup.selected) { toast('단어 5개 중 하나를 먼저 선택해 주세요.', 'err'); return; }
+      var res = AI.validateSecretWord(setup.selected);
+      if (!res.ok) { toast(res.error, 'err'); return; }
       setup.nick = setup.nick || '플레이어';
       saveSetupDefaults();
+      Sfx.click();
       startAiMatch(res.word);
-    }
-    if (wordForm) wordForm.addEventListener('submit', attemptStart);
+    });
   }
   var setupDefaultsLoaded = false;
   function loadSetupDefaultsOnce() { if (!setupDefaultsLoaded) { setupDefaultsLoaded = true; loadSetupDefaults(); } }
@@ -1016,7 +1031,7 @@
     var view = buildAiView();
     view.state = CORE.publicState(aiMatch.core);
     renderFinal(screenEl, view, {
-      onReplay: function () { Sfx.click(); renderAiSetup(2); },
+      onReplay: function () { Sfx.click(); setup.choices = null; setup.selected = ''; renderAiSetup(2); },
       onHome: function () { aiMatch = null; goHome(); }
     });
   }
@@ -1037,13 +1052,16 @@
     var players = [{ id: 'me', name: setup.nick || '플레이어', isAI: false }];
     var words = {}; words['me'] = myWord;
     var used = [myWord];
+    // AI 참가자들도 각자 '랜덤 주제 + 단어 5개 중 택1' 방식으로 비밀 단어를 고른다
     for (var i = 1; i < setup.n; i++) {
-      var w = AI.randomAiWord(used);
+      var pick = AI.aiChooseWord(used);
+      var w = pick && pick.word ? pick.word : AI.randomAiWord(used);
       if (!w) w = '사과' + i; // 안전장치(거의 발생 안 함)
       used.push(w); words['ai' + i] = w;
       players.push({ id: 'ai' + i, name: AI_NAMES[i - 1], isAI: true });
     }
     var core = CORE.createMatch({ players: players, laps: setup.laps, difficulty: setup.difficulty, words: words });
+    setup.choices = null; setup.selected = '';
     aiMatch = { matchId: ++matchSeq, core: core, you: { id: 'me', name: setup.nick || '플레이어' }, timers: [], difficulty: setup.difficulty, laps: setup.laps, busy: false };
     renderAiGame();
     progressAi();
@@ -1240,6 +1258,7 @@
     gaugeHTML: gaugeHTML, tierOf: tierOf, animateGauge: animateGauge,
     gameHTML: gameHTML, renderGame: renderGame, renderFinal: renderFinal,
     geminiDetailsHTML: geminiDetailsHTML, bindGemini: bindGemini, geminiBadgeHTML: geminiBadgeHTML,
+    choicesHTML: choicesHTML,
     Sfx: Sfx, soundOn: function () { return soundOn; }
   };
   window.WHApp = {
