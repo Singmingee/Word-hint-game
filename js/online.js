@@ -748,6 +748,7 @@
     pushHostState();
     // 새 판: 모두에게 서로 무관한 랜덤 단어 5개를 다시 배정
     h.players.forEach(function (p) { assignChoices(p); });
+    if (net.active && net.mode === 'host' && net.state && net.state.phase === 'lobby') renderLobbyScreen();
     hostMetaPatch({ status: 'room' });
     UI.Sfx.click();
   }

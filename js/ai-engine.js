@@ -308,23 +308,51 @@
     season: ['season', '계절·명절'], emotion: ['emotion', '감정'], family: ['family', '가족·관계'],
     job: ['job', '직업'], school: ['school', '학교·공부'], living: ['living', '생활용품']
   };
+  /* 분야 그룹에는 안 들어 있지만 특정 분야가 명확한 단어들을 위한 추가 배정
+     (한 후보 5개에 서로 관련 있는 단어가 섞이지 않도록) */
+  var EXTRA_BUCKET = {
+    '음식': ['krfood', '한식·분식'], '요리': ['krfood', '한식·분식'], '음식점': ['krfood', '한식·분식'], '맛집': ['krfood', '한식·분식'],
+    '운동': ['sport', '스포츠·운동'], '건강': ['sport', '스포츠·운동'], '체육관': ['sport', '스포츠·운동'],
+    '하늘': ['weather', '날씨'], '소나기': ['weather', '날씨'], '우산': ['weather', '날씨'], '빗방울': ['weather', '날씨'],
+    '사람': ['family', '가족·관계'], '인간': ['family', '가족·관계'], '우정': ['family', '가족·관계'],
+    '행운': ['abstract', '추상 개념'], '나이': ['abstract', '추상 개념'], '추억': ['abstract', '추상 개념'],
+    '일기': ['school', '학교·공부'], '날짜': ['school', '학교·공부'], '달력': ['school', '학교·공부'], '편지': ['school', '학교·공부'],
+    '노래방': ['art', '예술·취미'], '마이크': ['art', '예술·취미'], '무대': ['art', '예술·취미'],
+    '파티': ['season', '계절·명절'], '풍선': ['season', '계절·명절'], '생일': ['season', '계절·명절'], '선물': ['season', '계절·명절'],
+    '연': ['play', '놀이·게임'], '동물원': ['animal-all', '동물·생물'], '동물': ['animal-all', '동물·생물'],
+    '심장': ['body', '신체'], '뇌': ['body', '신체'], '손': ['body', '신체'], '얼굴': ['body', '신체'],
+    '운동화': ['living', '생활용품'], '신발': ['living', '생활용품'], '양말': ['living', '생활용품']
+  };
   function getBuckets() {
     if (_buckets) return _buckets;
     var map = {};
+    function ensureBucket(bid, blabel) {
+      if (!map[bid]) map[bid] = { id: bid, label: blabel, words: [] };
+      return map[bid];
+    }
     GROUPS.forEach(function (g) {
       var mg = BUCKET_MERGE[g.id] || [g.id, g.label];
-      var bid = mg[0], blabel = mg[1];
-      if (!map[bid]) map[bid] = { id: bid, label: blabel, words: [] };
+      var mb = ensureBucket(mg[0], mg[1]);
       g.words.forEach(function (w) {
-        if (w.length >= 2 && relationsOf(w).length >= 4 && map[bid].words.indexOf(w) < 0) map[bid].words.push(w);
+        if (w.length >= 2 && relationsOf(w).length >= 4 && mb.words.indexOf(w) < 0) mb.words.push(w);
       });
     });
     var buckets = Object.keys(map).map(function (k) { return map[k]; }).filter(function (b) { return b.words.length > 0; });
-    // 어떤 분야 그룹에도 속하지 않는 단어들은 각각 별도 버킷으로 (예: 연줄, 우정, 연날리기 …)
+    // 어떤 분야 그룹에도 속하지 않는 단어들: 명확한 분야가 있으면 그 버킷에 넣고, 아니면 각각 별도 버킷으로
     var inGroup = CAT_OF;
     ALL_WORDS.forEach(function (w) {
-      if (w.length >= 2 && !inGroup.has(w) && relationsOf(w).length >= 4) buckets.push({ id: 'misc:' + w, label: '', words: [w] });
+      if (w.length < 2 || inGroup.has(w) || relationsOf(w).length < 4) return;
+      var extra = EXTRA_BUCKET[w];
+      if (extra) {
+        var eb = ensureBucket(extra[0], extra[1]);
+        if (eb.words.indexOf(w) < 0) eb.words.push(w);
+      } else {
+        buckets.push({ id: 'misc:' + w, label: '', words: [w] });
+      }
     });
+    // EXTRA_BUCKET 으로 새로 생긴 버킷도 포함
+    var have = new Set(buckets.map(function (b) { return b.id; }));
+    Object.keys(map).forEach(function (k) { if (!have.has(k) && map[k].words.length) buckets.push(map[k]); });
     _buckets = buckets;
     return buckets;
   }
