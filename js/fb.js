@@ -12,7 +12,11 @@
   var TTL = 60000;       // 60초 이상 갱신 없는 방은 목록에서 제외
   var MAX_RANGE = 5000;  // 반경 5km
 
-  function url(path) { return BASE + path + '.json'; }
+  function url(path) {
+    var q = path.indexOf('?');
+    if (q >= 0) return BASE + path.slice(0, q) + '.json?' + path.slice(q + 1);
+    return BASE + path + '.json';
+  }
   function req(path, opts) {
     opts = opts || {};
     opts.cache = 'no-store';
