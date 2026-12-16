@@ -629,7 +629,7 @@
   function scoreboardHTML(view) {
     var state = view.state, me = view.you;
     var activeGuessId = state.phase === 'guess' ? (state.guessQueue || [])[state.guessTurn] : null;
-    return '<div class="scoreboard">' + state.players.map(function (p) {
+    return '<div class="scoreboard' + (state.players.length > 6 ? ' many' : '') + '">' + state.players.map(function (p) {
       var cls = 'score-chip' + (p.id === state.targetId ? ' target' : '') + (p.id === me.id ? ' me' : '') + (p.id === activeGuessId ? ' active-guesser' : '');
       return `<div class="${cls}" title="${esc(p.name)}${p.isAI ? ' (AI)' : ''}">
         <span class="sc-letter">${p.seatLetter}</span>
@@ -1317,13 +1317,13 @@
       if (!r.ok) {
         CORE.appendStrongHint(st, { hint: AI.shapeHint(t.word), percent: 97, source: 'shape', reason: '🤖 AI 필살기 힌트!', evidence: [] });
       }
-      setAiStatus(null);
+      setAiStatus('hint-reveal', t);
       renderAiGame();
       aiLater(progressAi, AI_TEMPO.strongReveal);
     }).catch(function () {
       if (!aiMatch || aiMatch.core !== st) return;
       CORE.appendStrongHint(st, { hint: AI.shapeHint(t.word), percent: 97, source: 'shape', reason: '🤖 AI 필살기 힌트!', evidence: [] });
-      setAiStatus(null);
+      setAiStatus('hint-reveal', t);
       renderAiGame();
       aiLater(progressAi, AI_TEMPO.strongReveal);
     });

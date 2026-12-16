@@ -302,6 +302,7 @@ button { cursor: pointer; }
 .pill.code { background: rgba(62, 230, 176, 0.1); border-color: rgba(62, 230, 176, 0.3); color: #9af5d6; letter-spacing: 0.08em; }
 
 .scoreboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.scoreboard.many { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .score-chip { position: relative; display: flex; align-items: center; gap: 8px; padding: 9px 11px; border-radius: 15px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); min-width: 0; transition: 0.2s; }
 .score-chip .sc-letter { display: inline-flex; align-items: center; justify-content: center; width: 27px; height: 27px; border-radius: 9px; font-weight: 900; font-size: 13px; background: rgba(255, 255, 255, 0.1); color: #dbe2ff; flex: none; }
 .score-chip .sc-name { font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
@@ -702,6 +703,7 @@ button { cursor: pointer; }
   .judge-side { min-width: 0; width: 100%; text-align: center; }
   .evidence-list { text-align: left; }
   .scoreboard { grid-template-columns: repeat(3, 1fr); }
+  .scoreboard.many { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .score-chip { padding: 8px 8px; gap: 6px; }
   .score-chip .sc-letter { width: 24px; height: 24px; font-size: 12px; }
   .score-chip .sc-name { font-size: 12px; }
