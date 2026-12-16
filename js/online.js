@@ -531,12 +531,23 @@
     FB.getState(net.code).then(function (st) {
       if (!net.active || net.mode !== 'guest') return;
       net.missCount = 0;
-      if (st && st.rev !== net.lastRev) {
-        net.lastRev = st.rev;
-        var oldState = net.state;
-        applyState(st, false, oldState);
+      if (!st) {
+        net.nullCount = (net.nullCount || 0) + 1;
+        if (net.nullCount >= 5) {
+          leave(true);
+          net.screen = 'entry';
+          renderEntry('방이 닫혔어요. 방장이 나갔거나 연결이 끊어졌어요.');
+          return;
+        }
+      } else {
+        net.nullCount = 0;
+        if (st.rev !== net.lastRev) {
+          net.lastRev = st.rev;
+          var oldState = net.state;
+          applyState(st, false, oldState);
+        }
       }
-      net.timers.push(setTimeout(guestPollState, 420));
+      net.timers.push(setTimeout(guestPollState, 380));
     }).catch(function () {
       net.missCount = (net.missCount || 0) + 1;
       if (net.missCount >= 4) {

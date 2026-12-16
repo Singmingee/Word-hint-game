@@ -331,8 +331,9 @@
   function hintsTimelineHTML(state) {
     var hints = state.hints || [];
     var list = hints.length ? hints.map(function (h, i) { return hintChipHTML(h, i); }).join('') : '<span class="hint-empty">아직 힌트가 없어요. 첫 힌트를 기다리는 중!</span>';
+    var countTxt = Math.min(hints.length, CORE.MAX_HINTS) + ' / ' + CORE.MAX_HINTS + (hints.length > CORE.MAX_HINTS ? ' <span style="color:var(--gold)">· ⚡AI 필살기 +1</span>' : '');
     return `<div class="hints-card">
-      <div class="hints-title"><span>💡 이번 라운드 힌트</span><span class="count">${hints.length} / ${CORE.MAX_HINTS}</span></div>
+      <div class="hints-title"><span>💡 이번 라운드 힌트</span><span class="count">${countTxt}</span></div>
       <div class="hint-timeline">${list}</div>
     </div>`;
   }
@@ -345,13 +346,21 @@
       if (h) {
         var t = tierOf(h.percent);
         var color = t === 'hit' ? 'var(--gold)' : t === 'high' ? 'var(--amber)' : t === 'mid' ? '#c4b5fd' : '#7dd3fc';
-        rows += `<div class="slot filled${t === 'hit' ? ' hit' : ''}"><span class="s-no">${h.by === 'auto' ? '⚡' : (i + 1)}</span><span class="s-word">${esc(h.text)}</span><span class="s-pct" style="color:${color}">${h.percent}%</span></div>`;
+        rows += `<div class="slot filled${t === 'hit' ? ' hit' : ''}"><span class="s-no">${i + 1}</span><span class="s-word">${esc(h.text)}</span><span class="s-pct" style="color:${color}">${h.percent}%</span></div>`;
       } else {
         rows += `<div class="slot"><span class="s-no">${i + 1}</span><span class="s-empty">아직 없음</span></div>`;
       }
     }
+    // 7번째 칸: 6개 모두 95% 미만일 때 AI가 자동 제공하는 필살기 힌트
+    var autoH = hints.length > CORE.MAX_HINTS ? hints[hints.length - 1] : null;
+    if (autoH) {
+      rows += `<div class="slot filled auto-slot hit"><span class="s-no" style="background:linear-gradient(135deg,#ff4d8d,#ffd166);color:#2a091c">⚡</span><span class="s-word">${esc(autoH.text)} <small style="color:var(--gold);font-weight:700">AI 필살기</small></span><span class="s-pct" style="color:var(--gold)">${autoH.percent}%</span></div>`;
+    } else {
+      rows += `<div class="slot auto-slot"><span class="s-no">⚡</span><span class="s-empty">6개 모두 95% 미만이면 AI가 95%+ 힌트 자동 제공</span></div>`;
+    }
+    var cnt = Math.min(hints.length, CORE.MAX_HINTS) + '/' + CORE.MAX_HINTS + (hints.length > CORE.MAX_HINTS ? ' +⚡' : '');
     return `<div class="side-card slots-card">
-      <h4><span>🎯 힌트 슬롯</span><span class="muted">${hints.length}/${CORE.MAX_HINTS}</span></h4>
+      <h4><span>🎯 힌트 슬롯</span><span class="muted">${cnt}</span></h4>
       <div class="slots">${rows}</div>
       <p class="side-tip"><b>95% 이상</b>이 하나라도 나오면 즉시 힌트 종료!<br>6개 모두 95% 미만이면 <b>AI가 95%+ 힌트</b>를 자동으로 줍니다.</p>
     </div>`;
@@ -471,7 +480,7 @@
       return `<div class="result-card failed">
         <span class="result-emoji">😮</span>
         <h3 class="result-title">아무도 못 맞혔어요! 출제자 <b>${esc(res.targetSeat)}·${esc(res.targetName)}</b><span class="pts">+${res.points}점</span></h3>
-        <p class="result-sub">같은 단어로 <b>라운드 ${res.round + 1} / ${CORE.MAX_ROUNDS}</b>을(를) 이어갑니다. 정답은 아직 비밀이에요!</p>
+        <p class="result-sub">같은 단어로 <b>라운드 ${res.round + 1} / ${CORE.MAX_ROUNDS}</b> 라운드를 이어갑니다. 정답은 아직 비밀이에요!</p>
         ${guessesHTML ? '<div class="result-guesses">' + guessesHTML + '</div>' : ''}
         <div class="result-actions"><button class="btn btn-lg btn-hot" id="nextBtn" type="button">라운드 ${res.round + 1} 시작 →</button></div>
         <p class="next-hint">못 맞히는 라운드마다 출제자가 +100점! 3라운드까지 못 맞히면 정답을 공개합니다.</p>
